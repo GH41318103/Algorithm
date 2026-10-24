@@ -1,16 +1,16 @@
-# Hardware-Level Data Structures & Algorithms Benchmarking System
-### 基於硬體層級之經典資料結構與演算法的能耗表現與空間利用率評測系統
+# Data Structures & Algorithms Benchmarking System
+### 經典資料結構與演算法的能耗表現與空間利用率評測系統
 
 本專案是一個結合 **C/C++ 混合語言開發** 與 **計算機組織結構（Computer Architecture）** 的高效能評測系統。旨在不單純依賴傳統的時間複雜度（Big O），而是深入探討當資料在記憶體與 CPU 之間流動時，硬體究竟消耗了多少**真實能耗（微焦耳 µJ）**，以及**快取失效（Cache Miss）**、**記憶體開銷（Overhead）** 對系統整體效能與綠色計算（Green Computing）的實質影響。
 
 ##  系統架構設計 (Mixed-Language Architecture)
 
-專案採用跨語言互操作性（Interoperability）架構，利用 C 語言的底層控制力，結合 C++ 的物件導向特性建立自動化框架：
+專案採用單一語言操作性（Full-Stack Monolingual）架構，利用 C++ 的底層控制力，結合 C++ 的物件導向特性建立自動化框架：
 
-*   **C 語言硬體評測核心 (`core_algo.c`)**
+*   **C++ 硬體評測核心 **
     *   負責高效率、純粹的經典資料結構與演算法底層實作，消除高階物件的隱性開銷。
     *   負責封裝 Intel® 專屬 API 與硬體計數器，在演算法執行的前後進行精準數據打點。
-*   **C++ 自動化測試框架 (`main.cpp`)**
+*   **C++ 自動化測試框架 **
     *   利用 `<random>` 實作具備統計學隨機特性的多樣化資料生成器。
     *   設計測試執行器（Test Runner），透過 `extern "C"` 安全跨語言呼叫 C 語言核心。
     *   利用 `<ofstream>` 將多維度評測數據（資料量、耗時、焦耳數、Cache Miss 率）自動統整並導出為標準 `CSV` 檔案。
@@ -97,7 +97,7 @@
 本系統針對 **Windows 11 + Intel CPU** 環境進行優化與實作：
 
 1.  **真實能耗量測 (Energy)**
-    *   整合 **Intel® Power Gadget SDK (`IntelPowerGadgetLib.h`)**，透過呼叫 `GetCumulativeEnergy` 直接讀取處理器內部的 MSR (Model Specific Registers) 暫存器，獲取核心（Core）與記憶體控制器（DRAM）最真實的焦耳數消耗（Joules）。
+    *   整合 **Intel® VTune™ Profiler (`IntelPowerGadgetLib.h`)**，透過呼叫 `GetCumulativeEnergy` 直接讀取處理器內部的 MSR (Model Specific Registers) 暫存器，獲取核心（Core）與記憶體控制器（DRAM）最真實的焦耳數消耗（Joules）。
 2.  **記憶體與硬體快取分析 (Cache & Heap)**
     *   使用 **Intel® VTune™ Profiler (Memory Access Analysis)** 進行底層熱點追蹤，視覺化呈現每一行代碼引發的 L1/L2/L3 Cache Miss Rate。
     *   使用 **Visual Studio Performance Profiler** 錄製動態記憶體（Heap）的最高峰值（Peak Memory Allocation）。
@@ -131,3 +131,59 @@ graph TD
     class A,B,C cppStyle;
     class D,E,F cStyle;
 ```
+## 流程圖
+
+```mermaid
+graph TD
+    %% 高對比度樣式定義（強制使用黑字 #000000 以確保深淺主題皆清晰）
+    classDef top fill:#4fc3f7,stroke:#0288d1,stroke-width:2px,color:#000000;
+    classDef mid fill:#d7ccc8,stroke:#5d4037,stroke-width:2px,color:#000000;
+    classDef btm fill:#ff8a65,stroke:#d84315,stroke-width:2px,color:#000000;
+    classDef out fill:#81c784,stroke:#2e7d32,stroke-width:2px,color:#000000;
+    
+    %% 大框框深色高對比樣式
+    style TopLevel fill:#1e1e1e,stroke:#4fc3f7,stroke-width:1px,color:#ffffff
+    style MidLevel fill:#1e1e1e,stroke:#d7ccc8,stroke-width:1px,color:#ffffff
+    style BtmLevel fill:#1e1e1e,stroke:#ff8a65,stroke-width:1px,color:#ffffff
+    style OutLevel fill:#1e1e1e,stroke:#81c784,stroke-width:1px,color:#ffffff
+
+    %% 1. 頂層輸入與控制
+    subgraph TopLevel [1. 測試控制與環境優化 - 頂層]
+        A[多樣化數據生成<br/>Random / Nearly Sorted]:::top
+        B[測試生命週期控制<br/>Warm-up / Executing]:::top
+        H[環境噪音隔離控制<br/>P-Core 親和性 / 固定頻率]:::top
+    end
+
+    %% 2. 中層執行核心
+    subgraph MidLevel [2. C99 純粹演算法評測核心 - 中層]
+        D[八種評測方案矩陣<br/>線性結構 / 搜尋 / 排序]:::mid
+        E[記憶體優化控管<br/>手動記憶體對齊 Alignment]:::mid
+    end
+
+    %% 3. 底層數據遙測
+    subgraph BtmLevel [3. 底層硬體遙測 - 底層]
+        F[Intel® VTune™ 介面<br/>CPU / DRAM 物理能耗]:::btm
+        G[Intel® VTune™ 遙測<br/>CPI / Cache Miss 追蹤]:::btm
+    end
+
+    %% 4. 輸出層
+    subgraph OutLevel [4. 評測成果輸出]
+        C[多維度分析報告生成模組<br/>自動匯出 CSV / Markdown 報告]:::out
+    end
+
+    %% 單向連線關係
+    A --> D
+    B --> D
+    H --> D
+    
+    D --> E
+    
+    E --> F
+    E --> G
+    
+    F --> C
+    G --> C
+```
+
+
+
