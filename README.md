@@ -107,11 +107,10 @@
 
 ```mermaid
 graph TD
-    %% 樣式定義
+
     classDef cppStyle fill:#1f4e79,stroke:#002060,stroke-width:2px,color:#fff;
     classDef cStyle fill:#2f5597,stroke:#203764,stroke-width:2px,color:#fff;
 
-    %% 節點架構
     subgraph C++_Framework ["C++ 自動化測試框架"]
         A["1. 隨機 / 特殊資料生成器 (random)"]
         B["2. 測試執行器 (Test Runner 類別)"]
@@ -124,10 +123,8 @@ graph TD
         F["3. 各種資料結構與演算法的底層實作"]
     end
 
-    %% 連線關係
     C++_Framework -->|透過 extern 'C' 呼叫| C_Core
 
-    %% 套用樣式
     class A,B,C cppStyle;
     class D,E,F cStyle;
 ```
@@ -135,43 +132,36 @@ graph TD
 
 ```mermaid
 graph TD
-    %% 高對比度樣式定義（強制使用黑字 #000000 以確保深淺主題皆清晰）
     classDef top fill:#4fc3f7,stroke:#0288d1,stroke-width:2px,color:#000000;
     classDef mid fill:#d7ccc8,stroke:#5d4037,stroke-width:2px,color:#000000;
     classDef btm fill:#ff8a65,stroke:#d84315,stroke-width:2px,color:#000000;
     classDef out fill:#81c784,stroke:#2e7d32,stroke-width:2px,color:#000000;
     
-    %% 大框框深色高對比樣式
     style TopLevel fill:#1e1e1e,stroke:#4fc3f7,stroke-width:1px,color:#ffffff
     style MidLevel fill:#1e1e1e,stroke:#d7ccc8,stroke-width:1px,color:#ffffff
     style BtmLevel fill:#1e1e1e,stroke:#ff8a65,stroke-width:1px,color:#ffffff
     style OutLevel fill:#1e1e1e,stroke:#81c784,stroke-width:1px,color:#ffffff
 
-    %% 1. 頂層輸入與控制
     subgraph TopLevel [1. 測試控制與環境優化 - 頂層]
         A[多樣化數據生成<br/>Random / Nearly Sorted]:::top
         B[測試生命週期控制<br/>Warm-up / Executing]:::top
         H[環境噪音隔離控制<br/>P-Core 親和性 / 固定頻率]:::top
     end
 
-    %% 2. 中層執行核心
     subgraph MidLevel [2. C99 純粹演算法評測核心 - 中層]
         D[八種評測方案矩陣<br/>線性結構 / 搜尋 / 排序]:::mid
         E[記憶體優化控管<br/>手動記憶體對齊 Alignment]:::mid
     end
 
-    %% 3. 底層數據遙測
     subgraph BtmLevel [3. 底層硬體遙測 - 底層]
         F[Intel® VTune™ 介面<br/>CPU / DRAM 物理能耗]:::btm
         G[Intel® VTune™ 遙測<br/>CPI / Cache Miss 追蹤]:::btm
     end
 
-    %% 4. 輸出層
     subgraph OutLevel [4. 評測成果輸出]
         C[多維度分析報告生成模組<br/>自動匯出 CSV / Markdown 報告]:::out
     end
 
-    %% 單向連線關係
     A --> D
     B --> D
     H --> D
