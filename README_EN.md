@@ -18,4 +18,4 @@ This project employs a "single-language, full-stack" architecture, leveraging th
   * A built-in test executor utilizes the `extern "C"` mechanism to bridge language boundaries, allowing for the secure invocation of core modules written in C.
   * The `<ofstream>` library is used to aggregate multi-dimensional benchmark metrics—such as dataset size, execution time, energy consumption (in Joules), and cache miss rates—and export the results into standard CSV files.
 ## Benchmarking Matrix
-
+The evaluation system feeds large datasets (based on a size of SIZE = 5,000,000) into eight algorithmic structures—categorized into three major classes—to conduct head-to-head comparisons:
