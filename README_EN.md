@@ -19,3 +19,16 @@ This project employs a "single-language, full-stack" architecture, leveraging th
   * The `<ofstream>` library is used to aggregate multi-dimensional benchmark metrics—such as dataset size, execution time, energy consumption (in Joules), and cache miss rates—and export the results into standard CSV files.
 ## Benchmarking Matrix
 The evaluation system feeds large datasets (based on a size of SIZE = 5,000,000) into eight algorithmic structures—categorized into three major classes—to conduct head-to-head comparisons:
+#
+### Category 1: Linear Data Structures (3 types) — These tests focus on "cache friendliness," serving primarily to observe how the CPU’s built-in cache prefetching mechanism translates directly into power savings.
+
+1. Hardware behavior of arrays (Array / std::vector):
+    In memory, it occupies a single, completely contiguous block of space. Regarding energy consumption: when the CPU reads the first element, it automatically fetches the subsequent data into the L1/L2 cache as well. This results in the highest cache hit rate, extremely fast computation, and optimal energy efficiency.
+2. Linked List Hardware Behavior:
+    Nodes are scattered throughout the heap, connected to one another via pointers. In terms of energy consumption, the CPU must fetch data from external DRAM every time it traverses to the next node. This leads to frequent cache misses, forcing the CPU to wait repeatedly while continuing to consume power—resulting in extremely high energy consumption.
+3. Hardware behavior of an unrolled linked list:
+    A compromise approach: instead of storing a single data item, each linked-list node stores a "small array." In terms of energy consumption, this method exhibits both the advantages and disadvantages of the previous approaches; it is used to evaluate how structural refinements can balance memory usage against energy consumption in hardware-constrained environments. The second category consists of search-oriented data structures (three types in total). These are designed to assess the "overhead of pointers and balancing mechanisms"—specifically, how complex data movement and structural modifications, occurring within large-scale datasets, trigger sudden spikes in hardware power consumption.
+#
+
+### Category 2: Data Structure Search Operations (3 types in total) — This set of tests focuses on "pointer and balancing overhead," specifically examining how complex data movement and structural changes—occurring within large-scale datasets—trigger instantaneous spikes in hardware power consumption.
+     
