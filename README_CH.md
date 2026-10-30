@@ -1,3 +1,10 @@
+<p align="right">
+  <a href="./README_CH.md">繁體中文</a> | 
+  <a href="./README.md">English</a>
+</p>
+
+---
+
 # Data Structures & Algorithms Benchmarking System
 ### 經典資料結構與演算法的能耗表現與空間利用率評測系統
 
