@@ -1,5 +1,5 @@
 <p align="right">
-  <a href="./README_CH.md">繁體中文</a> | 
+  <a href="./README.md">繁體中文</a> | 
   <a href="./README.md">English</a>
 </p>
 
