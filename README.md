@@ -5,12 +5,11 @@
 
 ---
 
-# Data Structures & Algorithms Benchmarking System
-### 經典資料結構與演算法的能耗表現與空間利用率評測系統
+# 經典資料結構與演算法的能耗表現與空間利用率評測系統
 
 本專案是一個結合 **C/C++ 混合語言開發** 與 **計算機組織結構（Computer Architecture）** 的高效能評測系統。旨在不單純依賴傳統的時間複雜度（Big O），而是深入探討當資料在記憶體與 CPU 之間流動時，硬體究竟消耗了多少**真實能耗（微焦耳 µJ）**，以及**快取失效（Cache Miss）**、**記憶體開銷（Overhead）** 對系統整體效能與綠色計算（Green Computing）的實質影響。
 
-##  系統架構設計 (Mixed-Language Architecture)
+## 語言架構
 
 專案採用單一語言操作性（Full-Stack Monolingual）架構，利用 C++ 的底層控制力，結合 C++ 的物件導向特性建立自動化框架：
 
@@ -24,7 +23,7 @@
 
 
 
-##  核心評測矩陣 (Benchmarking Matrix)
+##  核心評測矩陣
 
 評測系統將大數據量（以 `SIZE = 5,000,000` 為基準）輸入至以下三大類別、共 8 種演算法結構中進行兩兩對決：    
 #
