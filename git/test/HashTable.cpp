@@ -37,26 +37,48 @@ private:
             w[i] = sig1(w[i - 2]) + w[i - 7] + sig0(w[i - 15]) + w[i - 16];
         }
 
-        uint32_t a = m_state[0], b = m_state[1], c = m_state[2], d = m_state[3];
-        uint32_t e = m_state[4], f = m_state[5], g = m_state[6], h = m_state[7];
+        uint32_t a = m_state[0], 
+                 b = m_state[1], 
+                 c = m_state[2], 
+                 d = m_state[3];
+        uint32_t e = m_state[4], 
+                 f = m_state[5], 
+                 g = m_state[6], 
+                 h = m_state[7];
 
         for (int i = 0; i < 64; ++i) {
             uint32_t t1 = h + sig_one(e) + choose(e, f, g) + K[i] + w[i];
             uint32_t t2 = sig_zero(a) + majority(a, b, c);
-            h = g; g = f; f = e;
+            h = g; 
+            g = f; 
+            f = e;
             e = d + t1;
-            d = c; c = b; b = a;
+            d = c; 
+            c = b; 
+            b = a;
             a = t1 + t2;
         }
 
-        m_state[0] += a; m_state[1] += b; m_state[2] += c; m_state[3] += d;
-        m_state[4] += e; m_state[5] += f; m_state[6] += g; m_state[7] += h;
+        m_state[0] += a; 
+        m_state[1] += b; 
+        m_state[2] += c; 
+        m_state[3] += d;
+        m_state[4] += e;
+        m_state[5] += f; 
+        m_state[6] += g; 
+        m_state[7] += h;
     }
 
 public:
     SHA256() {
-        m_state[0] = 0x6a09e667; m_state[1] = 0xbb67ae85; m_state[2] = 0x3c6ef372; m_state[3] = 0xa54ff53a;
-        m_state[4] = 0x510e527f; m_state[5] = 0x9b05688c; m_state[6] = 0x1f83d9ab; m_state[7] = 0x5be0cd19;
+        m_state[0] = 0x6a09e667; 
+        m_state[1] = 0xbb67ae85; 
+        m_state[2] = 0x3c6ef372; 
+        m_state[3] = 0xa54ff53a;
+        m_state[4] = 0x510e527f; 
+        m_state[5] = 0x9b05688c; 
+        m_state[6] = 0x1f83d9ab; 
+        m_state[7] = 0x5be0cd19;
     }
 
     string hash(const string& input) {
@@ -83,7 +105,7 @@ public:
     }
 };
 
-// 初始化 SHA256 常數 K
+// 初始化 SHA256 常數 Key
 const uint32_t SHA256::K[64] = {
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
