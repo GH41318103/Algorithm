@@ -64,14 +64,14 @@ namespace TestUtils {
     // 產生隨機測試資料
     AlignedData generateData(size_t size) {
         AlignedData data;
-        data.numbers.reserve(size);
+        data.numbers.reserve(size); // 預先分配空間以提高效能
         for (size_t i = 0; i < size; ++i) {
             data.numbers.push_back(static_cast<int>(i));
         }
         
-        std::random_device rd;
-        std::mt19937 g(rd());
-        std::shuffle(data.numbers.begin(), data.numbers.end(), g);
+        std::random_device rd; // 獲取隨機數種子
+        std::mt19937 g(rd()); // 使用 Mersenne Twister 隨機數生成器
+        std::shuffle(data.numbers.begin(), data.numbers.end(), g); // 隨機打亂資料順序
         
         return data;
     }
