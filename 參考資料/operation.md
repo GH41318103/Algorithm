@@ -98,7 +98,9 @@
 1. **Hotspots**：分析函式與程式碼熱點、執行時間、CPU 使用率及呼叫堆疊。
 2. **Memory Access 與 Microarchitecture Exploration**：依處理器與可用硬體事件分析記憶體存取、快取相關行為及 CPU 微架構瓶頸。
 3. **Memory Consumption**：分析記憶體使用與配置；結果與 benchmark 計時 CSV 分開。
-4. **系統輸出與視覺化**
+4. **ITT 區段標記**：每次演算法測試會以 `類別/演算法 [分布, size, seed]` 命名，方便在 VTune 中辨認演算法與輸入條件。標記不會自行啟動收集；Memory Consumption 需另外選擇該分析類型。
+    *   VS Code 建置工作使用 `VTUNE_PROFILER_2026_DIR` 指向的 ITT SDK；CMake 可用 `-DBENCHMARK_WITH_VTUNE_ITT=ON` 啟用。
+5. **系統輸出與視覺化**
     *   上層透過 Windows API `SetConsoleOutputCP(65001)` 解決命令列 UTF-8 中文亂碼。
     *   Benchmark CSV 記錄測試類別、結構、分布、資料量、種子及中位數執行時間；`cpu_energy_j` 與 `dram_energy_j` 欄位目前固定為 `N/A`。Python (Matplotlib) 腳本繪製資料量與執行時間圖。
 

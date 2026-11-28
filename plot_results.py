@@ -6,10 +6,19 @@ try:
 except ImportError:
     raise SystemExit("Install matplotlib with: python -m pip install matplotlib")
 
-report = Path("report")
-csv_path = report / "benchmark.csv"
-if not csv_path.exists():
-    raise SystemExit("Missing report/benchmark.csv. Run the C++ benchmark first.")
+project_root = Path(__file__).resolve().parent
+report = project_root / "report"
+csv_candidates = (
+    report / "benchmark.csv",
+    project_root / "git" / "bin" / "report" / "benchmark.csv",
+)
+available_csvs = [path for path in csv_candidates if path.is_file()]
+if not available_csvs:
+    searched_paths = ", ".join(str(path) for path in csv_candidates)
+    raise SystemExit(f"Missing benchmark.csv. Searched: {searched_paths}")
+
+csv_path = max(available_csvs, key=lambda path: path.stat().st_mtime)
+print(f"Reading benchmark data from {csv_path}")
 
 rows = list(csv.DictReader(csv_path.open(encoding="utf-8")))
 grouped = {}
@@ -17,7 +26,6 @@ for row in rows:
     key = (row["category"], row["data_distribution"], row["structure"])
     grouped.setdefault(key, {}).setdefault(int(row["size"]), []).append(float(row["median_ms"]))
 
-report.mkdir(parents=True, exist_ok=True)
 categories = ("linear", "search", "sorting")
 distributions = ("random", "nearly_sorted", "highly_duplicate")
 fig, axes = plt.subplots(
@@ -50,6 +58,6 @@ for row_index, category in enumerate(categories):
 
 fig.suptitle("Benchmark by algorithm category and data distribution")
 fig.tight_layout()
-output = report / "benchmark.png"
+output = csv_path.parent / "benchmark.png"
 fig.savefig(output, dpi=180)
 print(f"Chart written to {output}")

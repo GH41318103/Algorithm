@@ -1,5 +1,6 @@
 #include "../head/DataGenerator.h"
 #include "../head/Algorithms.h"
+#include "../head/VtuneProfiler.h"
 
 #include <algorithm>
 #include <chrono>
@@ -7,7 +8,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <numeric>
+#include <map>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -21,7 +22,6 @@ struct Config {
     std::vector<std::size_t> sizes{100000};
     std::vector<std::uint32_t> seeds{42, 100, 777, 2026, 99999};
     int iterations = 5;
-    bool runFull = false;
 };
 
 void printUsage(const char* program) {
@@ -51,7 +51,6 @@ Config parseArgs(int argc, char** argv) {
         } else if (arg == "--iterations" && i + 1 < argc) {
             config.iterations = std::max(1, std::stoi(argv[++i]));
         } else if (arg == "--full") {
-            config.runFull = true;
             config.sizes = {5000000};
         } else if (arg == "--help" || arg == "-h") {
             printUsage(argv[0]);
@@ -67,16 +66,34 @@ double medianMilliseconds(std::vector<double> values) {
 }
 
 template <class Operation>
-double measure(Operation operation, int iterations) {
+double measure(const std::string& taskName, Operation operation, int iterations) {
     std::vector<double> samples;
     samples.reserve(static_cast<std::size_t>(iterations));
     for (int i = 0; i < iterations; ++i) {
-        auto start = std::chrono::steady_clock::now();
-        operation();
-        auto end = std::chrono::steady_clock::now();
-        samples.push_back(std::chrono::duration<double, std::milli>(end - start).count());
+        double sample;
+        {
+            benchmark::ScopedVtuneTask task(taskName.c_str());
+            auto start = std::chrono::steady_clock::now();
+            operation();
+            auto end = std::chrono::steady_clock::now();
+            sample = std::chrono::duration<double, std::milli>(end - start).count();
+        }
+        samples.push_back(sample);
     }
     return medianMilliseconds(std::move(samples));
+}
+
+std::string profileTaskName(
+    const char* category,
+    const char* structure,
+    benchmark::DataDistribution distribution,
+    std::size_t size,
+    std::uint32_t seed
+) {
+    return std::string(category) + "/" + structure
+        + " [" + benchmark::distributionName(distribution)
+        + ", size=" + std::to_string(size)
+        + ", seed=" + std::to_string(seed) + "]";
 }
 
 void addRow(
@@ -126,52 +143,92 @@ int main(int argc, char** argv) {
             for (benchmark::DataDistribution distribution : distributions) {
                 std::vector<int> data = benchmark::generateData(size, distribution, seed);
 
-                double ms = measure([&] { benchmark::arrayTraversal(data); }, config.iterations);
+                double ms = measure(
+                    profileTaskName("linear", "array", distribution, size, seed),
+                    [&] { benchmark::arrayTraversal(data); },
+                    config.iterations
+                );
                 addRow(csv, "linear", "array", distribution, size, seed, ms);
 
-                ms = measure([&] { benchmark::linkedListTraversal(data); }, config.iterations);
+                ms = measure(
+                    profileTaskName("linear", "linked_list", distribution, size, seed),
+                    [&] { benchmark::linkedListTraversal(data); },
+                    config.iterations
+                );
                 addRow(csv, "linear", "linked_list", distribution, size, seed, ms);
 
-                ms = measure([&] { benchmark::unrolledListTraversal(data); }, config.iterations);
+                ms = measure(
+                    profileTaskName("linear", "unrolled_linked_list", distribution, size, seed),
+                    [&] { benchmark::unrolledListTraversal(data); },
+                    config.iterations
+                );
                 addRow(csv, "linear", "unrolled_linked_list", distribution, size, seed, ms);
 
-                ms = measure([&] {
-                    std::unordered_map<int, bool> table;
-                    table.reserve(data.size());
-                    for (int value : data) table.emplace(value, true);
-                    for (int value : data) benchmark::checksumSink += table.find(value) != table.end();
-                }, config.iterations);
+                ms = measure(
+                    profileTaskName("search", "hash_table", distribution, size, seed),
+                    [&] {
+                        std::unordered_map<int, bool> table;
+                        table.reserve(data.size());
+                        for (int value : data) table.emplace(value, true);
+                        for (int value : data) {
+                            benchmark::checksumSink += table.find(value) != table.end();
+                        }
+                    },
+                    config.iterations
+                );
                 addRow(csv, "search", "hash_table", distribution, size, seed, ms);
 
-                ms = measure([&] {
-                    benchmark::RedBlackTree tree;
-                    for (int value : data) tree.insert(value);
-                    for (int value : data) benchmark::checksumSink += tree.find(value);
-                }, config.iterations);
+                ms = measure(
+                    profileTaskName("search", "red_black_tree", distribution, size, seed),
+                    [&] {
+                        std::map<int, bool> tree;
+                        for (int value : data) tree.emplace(value, true);
+                        for (int value : data) {
+                            benchmark::checksumSink += tree.find(value) != tree.end();
+                        }
+                    },
+                    config.iterations
+                );
                 addRow(csv, "search", "red_black_tree", distribution, size, seed, ms);
 
-                ms = measure([&] {
-                    std::vector<int> sorted = data;
-                    std::sort(sorted.begin(), sorted.end());
-                    for (int value : data) {
-                        benchmark::checksumSink +=
-                            std::binary_search(sorted.begin(), sorted.end(), value);
-                    }
-                }, config.iterations);
+                ms = measure(
+                    profileTaskName("search", "binary_search_sorted_array", distribution, size, seed),
+                    [&] {
+                        std::vector<int> sorted = data;
+                        std::sort(sorted.begin(), sorted.end());
+                        for (int value : data) {
+                            benchmark::checksumSink +=
+                                std::binary_search(sorted.begin(), sorted.end(), value);
+                        }
+                    },
+                    config.iterations
+                );
                 addRow(csv, "search", "binary_search_sorted_array", distribution, size, seed, ms);
 
-                ms = measure([&] {
-                    std::vector<int> sorted = data;
-                    if (!sorted.empty()) {
-                        benchmark::quickSort(sorted, 0, static_cast<std::ptrdiff_t>(sorted.size()) - 1);
-                    }
-                }, config.iterations);
+                ms = measure(
+                    profileTaskName("sorting", "quick_sort", distribution, size, seed),
+                    [&] {
+                        std::vector<int> sorted = data;
+                        if (!sorted.empty()) {
+                            benchmark::quickSort(
+                                sorted,
+                                0,
+                                static_cast<std::ptrdiff_t>(sorted.size()) - 1
+                            );
+                        }
+                    },
+                    config.iterations
+                );
                 addRow(csv, "sorting", "quick_sort", distribution, size, seed, ms);
 
-                ms = measure([&] {
-                    std::vector<int> sorted = data;
-                    benchmark::mergeSort(sorted);
-                }, config.iterations);
+                ms = measure(
+                    profileTaskName("sorting", "merge_sort", distribution, size, seed),
+                    [&] {
+                        std::vector<int> sorted = data;
+                        benchmark::mergeSort(sorted);
+                    },
+                    config.iterations
+                );
                 addRow(csv, "sorting", "merge_sort", distribution, size, seed, ms);
 
                 std::cout << "Completed size=" << size
@@ -182,6 +239,6 @@ int main(int argc, char** argv) {
     }
 
     std::cout << "\nReport written to report/benchmark.csv\n";
-    std::cout << "CPU/DRAM energy columns are N/A unless measured with Intel VTune/Power Gadget.\n";
+    std::cout << "CPU/DRAM energy columns are N/A; VTune profiling results are saved separately.\n";
     return 0;
 }

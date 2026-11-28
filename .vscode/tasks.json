@@ -10,9 +10,13 @@
                 "-g",
                 "-std=c++20",
                 "-O2",
+                "-DBENCHMARK_WITH_VTUNE_ITT",
+                "-I${env:VTUNE_PROFILER_2026_DIR}/sdk/include",
                 "${workspaceFolder}/git/src/main.cpp",
                 "-o",
-                "git/bin/benchmark.exe"
+                "git/bin/benchmark.exe",
+                "-L${env:VTUNE_PROFILER_2026_DIR}/lib64",
+                "-littnotify"
             ],
             "options": {
                 "cwd": "${workspaceFolder}"

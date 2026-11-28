@@ -79,7 +79,9 @@ This project is developed in a **Windows 11 + Intel CPU** environment. The bench
 1. **Hotspots**: Analyze function/source hotspots, execution time, CPU utilization, and call stacks.
 2. **Memory Access and Microarchitecture Exploration**: Analyze memory access, cache-related behavior, and CPU bottlenecks when supported by the processor and available hardware events.
 3. **Memory Consumption**: Analyze memory usage and allocations separately from the benchmark timing CSV.
-4. **System Output and Visualization**
+4. **ITT task annotations**: Each measured algorithm section is labeled as `category/algorithm [distribution, size, seed]`, for example `linear/array [random, size=..., seed=...]`, making the algorithm and input conditions easier to identify in VTune. Annotations do not start collection; select Memory Consumption separately when you need allocation analysis.
+    *   The VS Code build task uses the ITT SDK under `VTUNE_PROFILER_2026_DIR`. With CMake, enable it using `-DBENCHMARK_WITH_VTUNE_ITT=ON`.
+5. **System Output and Visualization**
     *   At the application level, the issue of garbled Chinese characters in the command-line interface (when using UTF-8) is resolved by calling the Windows API `SetConsoleOutputCP(65001)`.
     *   The benchmark CSV records category, structure, data distribution, size, seed, and median execution time. The `cpu_energy_j` and `dram_energy_j` fields are currently `N/A`. The Python (Matplotlib) script plots data size versus execution time by category and distribution.
 
