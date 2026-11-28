@@ -2,20 +2,25 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "C/C++: g++.exe Debug & Run",
+      "name": "C++: Build and Run Benchmark (F5)",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/git/bin/${fileBasenameNoExtension}.exe",
-      "args": [],
+      "program": "${workspaceFolder}/git/bin/benchmark.exe",
+      "args": [
+        "--size",
+        "100000",
+        "--iterations",
+        "5"
+      ],
       "stopAtEntry": false,
-      "cwd": "${workspaceFolder}/git/bin",
+      "cwd": "${workspaceFolder}",
       "environment": [],
       "externalConsole": false,
       "MIMode": "gdb",
-      "miDebuggerPath": "gdb.exe",
+      "miDebuggerPath": "C:\\mingw64\\bin\\gdb.exe",
       "setupCommands": [
         {
-          "description": "為 gdb 啟用整齊列印",
+          "description": "Enable GDB pretty-printing",
           "text": "-enable-pretty-printing",
           "ignoreFailures": true
         }
@@ -23,23 +28,12 @@
       "preLaunchTask": "C/C++: g++.exe Debug & Run"
     },
     {
-      "name": "C/C++ Runner: Debug Session",
-      "type": "cppdbg",
+      "name": "Python: Plot benchmark results",
+      "type": "debugpy",
       "request": "launch",
-      "args": [],
-      "stopAtEntry": false,
-      "externalConsole": true,
-      "cwd": "d:/ALGORITHMS/git/test",
-      "program": "d:/ALGORITHMS/git/test/build/Debug/outDebug",
-      "MIMode": "gdb",
-      "miDebuggerPath": "gdb",
-      "setupCommands": [
-        {
-          "description": "Enable pretty-printing for gdb",
-          "text": "-enable-pretty-printing",
-          "ignoreFailures": true
-        }
-      ]
+      "program": "${workspaceFolder}/plot_results.py",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
     }
   ]
 }

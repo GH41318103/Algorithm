@@ -5,21 +5,20 @@
 
 ---
 
-# 經典資料結構與演算法的能耗表現與空間利用率評測系統
+# 經典資料結構與演算法的效能與空間利用率評測系統
 
-本專案是一個結合 **C/C++ 混合語言開發** 與 **計算機組織結構（Computer Architecture）** 的高效能評測系統。旨在不單純依賴傳統的時間複雜度（Big O），而是深入探討當資料在記憶體與 CPU 之間流動時，硬體究竟消耗了多少**真實能耗（微焦耳 µJ）**，以及**快取失效（Cache Miss）**、**記憶體開銷（Overhead）** 對系統整體效能與綠色計算（Green Computing）的實質影響。
+本專案以資料結構與演算法的執行時間、記憶體使用及硬體效能特徵為評測重點。除了時間複雜度（Big O），也使用 Intel® VTune™ Profiler 分析 CPU 熱點、記憶體存取與微架構瓶頸。VTune 分析結果另行保存；本專案目前不量測或輸出 RAPL CPU/DRAM 能耗。
 
 ## 語言架構
 
 專案採用單一語言操作性（Full-Stack Monolingual）架構，利用 C++ 的底層控制力，結合 C++ 的物件導向特性建立自動化框架：
 
-*   **C++ 硬體評測核心 **
+*   **C++ 評測核心 **
     *   負責高效率、純粹的經典資料結構與演算法底層實作，消除高階物件的隱性開銷。
-    *   負責封裝 Intel® 專屬 API 與硬體計數器，在演算法執行的前後進行精準數據打點。
-*   **C Language 自動化測試框架 **
+*   **C++ 自動化測試框架 **
     *   利用 `<random>` 實作具備統計學隨機特性的多樣化資料生成器。
-    *   設計測試執行器（Test Runner），透過 `extern "C"` 安全跨語言呼叫 C 語言核心。
-    *   利用 `<ofstream>` 將多維度評測數據（資料量、耗時、焦耳數、Cache Miss 率）自動統整並導出為標準 `CSV` 檔案。
+    *   設計測試執行器（Test Runner），統計演算法執行時間並將測試資料與結果匯出為標準 `CSV` 檔案。
+    *   VTune 的效能分析報告與 benchmark CSV 分開產生，不會自動合併；目前 CSV 的能耗欄位保留為 `N/A`。
 
 
 
@@ -27,37 +26,37 @@
 
 評測系統將大數據量（以 `SIZE = 5,000,000` 為基準）輸入至以下三大類別、共 8 種演算法結構中進行兩兩對決：    
 #
-### 第一類：線性資料結構（共 3 種）—— 測試「快取友善度」這組主要用來觀測 CPU 內建的 快取預取（Cache Prefetching）機制 如何直接轉化為省電表現。
+### 第一類：線性資料結構（共 3 種）—— 測試快取區域性與記憶體存取行為。
 
 1. 陣列（Array / std::vector）硬體行為：
-    在記憶體中是一整塊完全連續的空間。能耗特徵：CPU 讀取第一個元素時，會順便把後面的資料一起送進 L1/L2 快取。快取命中率（Cache Hit）最高，運算速度極快且最省電。
+    在記憶體中是一整塊連續空間，適合觀察連續存取、快取預取與執行時間表現。
 
 2. 鏈結串列（Linked List）硬體行為：
-    節點分散在記憶體（Heap）的各個角落，彼此靠指標（Pointer）相連。能耗特徵：CPU 每次追蹤下一個節點都要重新向外部的 DRAM 索取資料。會造成嚴重的 Cache Miss（快取失效），被迫使 CPU 頻繁等待並持續耗電，能耗極高。
+    節點透過指標（Pointer）相連。指標追蹤可能降低記憶體區域性，適合使用 VTune 檢視快取與記憶體存取行為。
 
 3. 分塊鏈結串列（Unrolled Linked List）硬體行為：
-    折衷方案。每個鏈結節點內部不只存一個資料，而是儲存一個「小型陣列」。能耗特徵：兼具兩者的優缺點，用來測試在硬體受限的環境下，如何透過改良結構平衡空間與能耗。 第二類：搜尋資料結構（共 3 種）—— 測試「指標與平衡開銷」這組主要測試大數據下，複雜的資料流轉和結構變動，對硬體電量造成的瞬間突波。
+    折衷方案。每個鏈結節點內部儲存一個「小型陣列」，可用來比較區塊化對記憶體區域性、存取延遲與空間使用的影響。
 #
 
-### 第二類：搜尋資料結構（共 3 種）—— 測試「指標與平衡開銷」這組主要測試大數據下，複雜的資料流轉和結構變動，對硬體電量造成的瞬間突波。
+### 第二類：搜尋資料結構（共 3 種）—— 測試指標追蹤、資料存取與平衡維護開銷。
 
 4. 雜湊表（Hash Table / std::unordered_map）硬體行為：
-    透過雜湊函數（Hash Function）計算出陣列索引，直接精準定址。能耗特徵：雖然搜尋只要 \(O(1)\)，但當資料量過大觸發自適應擴容（Rehashing）時，硬體需要重新配置極大空間並重新計算所有雜湊值，會產生短暫且劇烈的能耗突波（Energy Spike）。
+    透過雜湊函數（Hash Function）計算索引。評測可觀察查找時間、記憶體存取，以及擴容（Rehashing）對執行時間和配置的影響。
 
 5. 紅黑樹（Red-Black Tree / std::map）硬體行為：
-    一種自平衡的二元搜尋樹，資料插入時會頻繁調整結構。能耗特徵：搜尋時在樹狀節點間瘋狂進行指標跳躍；且插入資料時，為了維持平衡所作的 「旋轉（Rotation）」與「變色」 動作會消耗大量的 CPU 純算力電能。
+    一種自平衡的二元搜尋樹。搜尋時會沿節點指標移動；插入時的旋轉（Rotation）與變色可作為分析分支行為及執行時間的觀察點。
 
 6. 已排序陣列二分搜尋（Binary Search on Sorted Array）硬體行為：
-    對已經排好序的連續陣列進行切半搜尋。能耗特徵：空間開銷為 0，且完全沒有複雜結構重組。拿來當作上面兩者的能耗「基準線（Baseline）」。 
+    對已排序的連續陣列進行切半搜尋，可作為搜尋時間與記憶體存取行為的比較基準。
 #
 
-### 第三類：排序演算法（共 2 種）—— 測試「運算複雜度與記憶體搬移」排序需要長時間瘋狂壓榨 CPU 與記憶體，是觀察演算法本質如何直接轉化為發熱與耗電的頂級舞台。
+### 第三類：排序演算法（共 2 種）—— 測試運算複雜度、分支行為與記憶體搬移。
 
 7. 快速排序（Quick Sort）硬體行為：
-    採用原地排序（In-place），不需要開闢新空間，直接在原陣列交換元素。能耗特徵：資料交換都在快取能容納的範圍內完成，DRAM 記憶體控制器的通訊耗電極低，是高效能排序的省電代表。
+    採用原地排序（In-place），直接在原陣列交換元素。可使用 Hotspots 與 Microarchitecture Exploration 分析執行時間及分支等瓶頸。
 
 8. 合併排序（Merge Sort）硬體行為：
-    採用非原地排序（Out-of-place），每次拆解與合併都要在 Heap 區開闢一塊暫存陣列。能耗特徵：在遞迴過程中，硬體會頻繁向作業系統申請記憶體（Allocation）、複製大量資料、再釋放記憶體。你會觀測到非常龐大的 DRAM 動態功耗（DRAM Power Consumption）。
+    採用非原地排序（Out-of-place），使用暫存空間並搬移資料，可使用 Memory Access 與 Memory Consumption 分析記憶體行為及使用量。
 #
 
 ##  核心評測矩陣與理論複雜度 (Benchmarking Matrix & Complexity)
@@ -65,30 +64,30 @@
 評測系統將大數據量（以 `SIZE = 5,000,000` 為基準）輸入至以下三大類別、共 8 種演算法結構中，打破「Big O 相同，硬體效能就相同」的傳統迷思：
 
 ### 1. 線性資料結構類（評測核心：快取友善度與記憶體連續性）
-主要觀測 CPU 內建的快取預取（Cache Prefetching）機制如何直接轉化為省電與時間表現。
+主要觀察快取預取（Cache Prefetching）、記憶體區域性與執行時間之間的關係。
 
 | 資料結構 | 最佳時間 | 平均時間 | 最差時間 | 空間複雜度 | 記憶體額外開銷 (Space Overhead) / 硬體評測亮點 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **1. 陣列 (Array / Vector)** | O(1) | O(N) | O(N) | O(N) | **極低 (0%)**：100% 儲存有效資料。記憶體完全連續，快取命中率（Cache Hit）最高，最省電。 |
-| **2. 鏈結串列 (Linked List)** | O(1) | O(N) | O(N) | O(N) | **極高 (+100%~200%)**：每個節點需額外存指標。記憶體極度分散，引發嚴重 **Cache Miss** 導致能耗飆升。 |
+| **1. 陣列 (Array / Vector)** | O(1) | O(N) | O(N) | O(N) | 記憶體連續，適合觀察快取區域性與順序存取效能。 |
+| **2. 鏈結串列 (Linked List)** | O(1) | O(N) | O(N) | O(N) | 節點包含額外指標；指標追蹤可能增加記憶體延遲與快取未命中。 |
 | **3. 分塊鏈結串列 (Unrolled List)**| O(1) | O(N) | O(N) | O(N) | **中等**：透過內部陣列分塊稀釋指標開銷。用以測試硬體受限環境下的結構改良折衷方案（Trade-off）。 |
 
 ### 2. 搜尋資料結構類（評測核心：指標跳躍與平衡開銷）
-主要評測在大數據中尋找一筆資料時，複雜的資料流轉與結構維護對硬體電量造成的瞬間突波。
+主要評測大量資料中的查找時間、記憶體存取與結構維護開銷。
 
 | 資料結構 / 演算法 | 最佳時間 | 平均時間 | 最差時間 | 空間複雜度 | 記憶體額外開銷 (Space Overhead) / 硬體評測亮點 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **4. 雜湊表 (Hash Table)** | O(1) | O(1) | O(N) | O(N) | **高**：需預留大量空白桶。特定狀況下觸發 **Rehashing（擴容）**時，會觀測到短暫且劇烈的**能耗突波（Energy Spike）**。 |
+| **4. 雜湊表 (Hash Table)** | O(1) | O(1) | O(N) | O(N) | 需預留桶空間；可觀察擴容（Rehashing）對執行時間與記憶體配置的影響。 |
 | **5. 紅黑樹 (Red-Black Tree)** | O(1) | O(log N) | O(log N) | O(N) | **高**：每個節點儲存多個指標與顏色標記。搜尋時指標頻繁跳躍，且**旋轉平衡（Rotation）**會消耗大量 CPU 純算力。 |
-| **6. 陣列二分搜尋 (Binary Search)**| O(1) | O(log N) | O(log N) | O(N) | **極低 (0%)**：直接依附於已排序的連續陣列上，無額外結構開銷，作為本評測組的**能耗基準線（Baseline）**。 |
+| **6. 陣列二分搜尋 (Binary Search)**| O(1) | O(log N) | O(log N) | O(N) | 在已排序的連續陣列上搜尋，可作為搜尋時間與記憶體存取的比較基準。 |
 
 ### 3. 排序演算法類（評測核心：運算複雜度與記憶體搬移頻率）
-排序需要長時間壓榨 CPU 與記憶體，是觀察演算法本質如何直接轉化為發熱與耗電（CPU vs DRAM）的頂級舞台。
+排序工作可用來比較 CPU 執行時間、分支行為與記憶體搬移（CPU 與記憶體存取）特徵。
 
 | 排序演算法 | 最佳時間 | 平均時間 | 最差時間 | 輔助空間複雜度 | 記憶體搬移與分配特徵 / 硬體評測亮點 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **7. 快速排序 (Quick Sort)** | O(N log N) | O(N log N) | O(N²) | O(log N) | **原地排序 (In-place)**：直接在原陣列交換元素，幾乎不向 OS 申請新記憶體，記憶體控制器通訊耗電極低。 |
-| **8. 合併排序 (Merge Sort)** | O(N log N) | O(N log N) | O(N log N) | O(N) | **非原地排序 (Out-of-place)**：合併時在 Heap 區**頻繁配置與釋放暫存陣列**，會引發龐大的 **DRAM 動態功耗**。 |
+| **7. 快速排序 (Quick Sort)** | O(N log N) | O(N log N) | O(N²) | O(log N) | 原地排序（In-place），可分析分支行為與執行時間。 |
+| **8. 合併排序 (Merge Sort)** | O(N log N) | O(N log N) | O(N log N) | O(N) | 非原地排序（Out-of-place），使用暫存空間並搬移資料；可分析記憶體存取與使用量。 |
 
 ###  實驗資料變因
 所有測試項目均會在以下三種資料特徵下進行交叉比對：
@@ -98,18 +97,16 @@
 
 ---
 
-##  Windows (Intel CPU) 開發與量測工具鏈
+## Windows (Intel CPU) 開發與效能分析工具鏈
 
-本系統針對 **Windows 11 + Intel CPU** 環境進行優化與實作：
+本專案以 **Windows 11 + Intel CPU** 為開發環境。Benchmark 與 VTune 分別產生結果，VTune 不會直接填入 benchmark CSV。
 
-1.  **真實能耗量測 (Energy)**
-    *   整合 **Intel® VTune™ Profiler (`IntelPowerGadgetLib.h`)**，透過呼叫 `GetCumulativeEnergy` 直接讀取處理器內部的 MSR (Model Specific Registers) 暫存器，獲取核心（Core）與記憶體控制器（DRAM）最真實的焦耳數消耗（Joules）。
-2.  **記憶體與硬體快取分析 (Cache & Heap)**
-    *   使用 **Intel® VTune™ Profiler (Memory Access Analysis)** 進行底層熱點追蹤，視覺化呈現每一行代碼引發的 L1/L2/L3 Cache Miss Rate。
-    *   使用 **Visual Studio Performance Profiler** 錄製動態記憶體（Heap）的最高峰值（Peak Memory Allocation）。
-3.  **系統輸出與視覺化**
+1. **Hotspots**：分析函式/程式碼熱點、執行時間、CPU 使用率與呼叫堆疊。
+2. **Memory Access 與 Microarchitecture Exploration**：依處理器及可用事件分析記憶體存取、快取相關行為與 CPU 微架構瓶頸。
+3. **Memory Consumption**：分析記憶體使用與配置；此結果與 benchmark 計時 CSV 分開。
+4. **系統輸出與視覺化**
     *   上層透過 Windows API `SetConsoleOutputCP(65001)` 解決命令列 UTF-8 中文亂碼。
-    *   產出的 `CSV` 報告將透過 Python (Matplotlib) 腳本自動繪製成科學圖表（例如：*資料量 vs 能耗*、*Cache Miss Rate vs 能耗*）。
+    *   Benchmark CSV 目前記錄資料類別、結構、分布、資料量、種子及中位數執行時間；`cpu_energy_j` 與 `dram_energy_j` 欄位目前為 `N/A`。Python (Matplotlib) 腳本繪製各類別與資料分布下的資料量/執行時間圖。
 
 ```mermaid
 graph TD
@@ -123,16 +120,15 @@ graph TD
         C["3. 數據統計與 CSV 檔案導出 (ofstream)"]
     end
     
-    subgraph C_Core ["C 語言硬體評測核心"]
-        D["1. 封裝 Windows Intel Power Gadget API"]
-        E["2. 透過 Intel VTune / VS Profiler 統計 Cache Miss"]
-        F["3. 各種資料結構與演算法的底層實作"]
+    subgraph Profiler ["Intel VTune Profiler（獨立分析）"]
+        D["1. Hotspots：執行時間與 CPU 熱點"]
+        E["2. Memory Access / Microarchitecture：記憶體與 CPU 瓶頸"]
     end
 
-    C++_Framework -->|透過 extern 'C' 呼叫| C_Core
+    C++_Framework -->|執行 benchmark| Profiler
 
     class A,B,C cppStyle;
-    class D,E,F cStyle;
+    class D,E cppStyle;
 ```
 ## 流程圖
 
@@ -154,18 +150,22 @@ graph TD
         H[環境噪音隔離控制<br/>P-Core 親和性 / 固定頻率]:::top
     end
 
-    subgraph MidLevel [2. C99 純粹演算法評測核心 - 中層]
+    subgraph MidLevel [2. C++ 演算法評測核心 - 中層]
         D[八種評測方案矩陣<br/>線性結構 / 搜尋 / 排序]:::mid
         E[記憶體優化控管<br/>手動記憶體對齊 Alignment]:::mid
     end
 
-    subgraph BtmLevel [3. 底層硬體遙測 - 底層]
-        F[Intel® VTune™ 介面<br/>CPU / DRAM 物理能耗]:::btm
-        G[Intel® VTune™ 遙測<br/>CPI / Cache Miss 追蹤]:::btm
+    subgraph BtmLevel [3. VTune 效能分析]
+        F[Intel® VTune™ Hotspots<br/>執行時間 / CPU 使用率]:::btm
+        G[Intel® VTune™ Memory Access / Microarchitecture<br/>記憶體與 CPU 瓶頸]:::btm
     end
 
-    subgraph OutLevel [4. 評測成果輸出]
-        C[多維度分析報告生成模組<br/>自動匯出 CSV / Markdown 報告]:::out
+    subgraph OutLevel [4. Benchmark 結果輸出]
+        C[Benchmark CSV / 執行時間圖表]:::out
+    end
+
+    subgraph VtuneOut [5. VTune 獨立分析結果]
+        J[VTune profiling 報告]:::out
     end
 
     A --> D
@@ -177,8 +177,8 @@ graph TD
     E --> F
     E --> G
     
-    F --> C
-    G --> C
+    F --> J
+    G --> J
 ```
 
 
