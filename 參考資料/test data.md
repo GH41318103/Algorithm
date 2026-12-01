@@ -49,6 +49,8 @@
 | **7. 快速排序 (Quick Sort)** | 輸入分布與分支行為 | 比較不同輸入分布下的執行時間，並用 Hotspots 定位耗時程式碼。 |
 | **8. 合併排序 (Merge Sort)** | 資料搬移與輔助空間 | 比較執行時間及空間使用；可用 Memory Access / Memory Consumption 分析記憶體行為。 |
 
+每個演算法區段都會以 Intel ITT API 標記類別、演算法名稱、資料分布、資料量及 seed。VTune 的 Hotspots、Memory Access、Microarchitecture Exploration 與 Memory Consumption 需分別執行；標記用來協助辨認分析區段，不會自動產生硬體事件或能耗數值。
+
 ---
 
 ##  評測執行工作流 (Workflow)
