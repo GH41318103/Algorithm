@@ -102,7 +102,7 @@
     *   VS Code 建置工作使用 `VTUNE_PROFILER_2026_DIR` 指向的 ITT SDK；CMake 可用 `-DBENCHMARK_WITH_VTUNE_ITT=ON` 啟用。
 5. **系統輸出與視覺化**
     *   上層透過 Windows API `SetConsoleOutputCP(65001)` 解決命令列 UTF-8 中文亂碼。
-    *   Benchmark CSV 記錄測試類別、結構、分布、資料量、種子及中位數執行時間；`cpu_energy_j` 與 `dram_energy_j` 欄位目前固定為 `N/A`。Python (Matplotlib) 腳本繪製資料量與執行時間圖。
+    *   Benchmark 預設測試資料量為 20,000 至 100,000，每 10,000 筆一級（可用 `--sizes` 自訂），產生多個繪圖資料點。CSV 記錄測試類別、結構、分布、資料量、種子及中位數執行時間；`cpu_energy_j` 與 `dram_energy_j` 欄位目前固定為 `N/A`。Python (Matplotlib) 腳本繪製資料量與執行時間圖。
 
 ```mermaid
 graph TD

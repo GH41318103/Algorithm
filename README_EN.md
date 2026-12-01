@@ -83,7 +83,7 @@ This project is developed in a **Windows 11 + Intel CPU** environment. The bench
     *   The VS Code build task uses the ITT SDK under `VTUNE_PROFILER_2026_DIR`. With CMake, enable it using `-DBENCHMARK_WITH_VTUNE_ITT=ON`.
 5. **System Output and Visualization**
     *   At the application level, the issue of garbled Chinese characters in the command-line interface (when using UTF-8) is resolved by calling the Windows API `SetConsoleOutputCP(65001)`.
-    *   The benchmark CSV records category, structure, data distribution, size, seed, and median execution time. The `cpu_energy_j` and `dram_energy_j` fields are currently `N/A`. The Python (Matplotlib) script plots data size versus execution time by category and distribution.
+    *   By default, the benchmark tests sizes from 20,000 through 100,000 in increments of 10,000 (customizable with `--sizes`) so plots contain multiple points for each trend. The CSV records category, structure, distribution, size, seed, and median execution time. The `cpu_energy_j` and `dram_energy_j` fields are currently `N/A`. The Python (Matplotlib) script plots data size versus execution time by category and distribution.
 
 ```mermaid
 graph TD

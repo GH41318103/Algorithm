@@ -19,7 +19,7 @@
 namespace {
 
 struct Config {
-    std::vector<std::size_t> sizes{100000};
+    std::vector<std::size_t> sizes{20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000};
     std::vector<std::uint32_t> seeds{42, 100, 777, 2026, 99999};
     int iterations = 5;
 };
@@ -28,6 +28,7 @@ void printUsage(const char* program) {
     std::cout
         << "Usage: " << program
         << " [--size N] [--sizes N1,N2] [--iterations N] [--full]\n"
+        << "  default sizes: 20,000 through 100,000 in 10,000 increments\n"
         << "  --full uses 5,000,000 elements and 5 fixed seeds\n";
 }
 
