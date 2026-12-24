@@ -1,0 +1,4 @@
+category,structure,operation,variant,distribution,size,seed_count,grand_average_ms,min_seed_ms,max_seed_ms,average_memory_bytes,average_cpu_energy_j,min_cpu_energy_j,max_cpu_energy_j,average_cpu_package_energy_j,min_cpu_package_energy_j,max_cpu_package_energy_j
+Sort,QuickSort,sort,pivot=median3,nearly_sorted,20000,5,0.114980,0.111450,0.120450,161024.000000,N/A,N/A,N/A,N/A,N/A,N/A
+Sort,QuickSort,sort,pivot=median3,nearly_sorted,40000,5,0.228110,0.222800,0.233550,321024.000000,N/A,N/A,N/A,N/A,N/A,N/A
+Sort,QuickSort,sort,pivot=median3,nearly_sorted,80000,5,0.461230,0.456100,0.476500,641024.000000,N/A,N/A,N/A,N/A,N/A,N/A

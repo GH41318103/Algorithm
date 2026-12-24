@@ -1,0 +1,10 @@
+category,structure,operation,variant,distribution,size,seed_count,grand_average_ms,min_seed_ms,max_seed_ms,average_memory_bytes,average_cpu_energy_j,min_cpu_energy_j,max_cpu_energy_j,average_cpu_package_energy_j,min_cpu_package_energy_j,max_cpu_package_energy_j
+Linear,Array,build,,random,1000000,5,1.015300,0.976200,1.118100,8000000.000000,N/A,N/A,N/A,N/A,N/A,N/A
+Linear,Array,traverse,,random,1000000,5,0.132740,0.129150,0.146200,8000000.000000,N/A,N/A,N/A,N/A,N/A,N/A
+Linear,Array,search,,random,1000000,5,6.061480,5.203400,8.573700,8000000.000000,N/A,N/A,N/A,N/A,N/A,N/A
+Linear,LinkedList,build,layout=scattered,random,1000000,5,5.212180,4.829100,5.747600,16000000.000000,N/A,N/A,N/A,N/A,N/A,N/A
+Linear,LinkedList,traverse,layout=scattered,random,1000000,5,61.107820,40.234600,80.296900,16000000.000000,N/A,N/A,N/A,N/A,N/A,N/A
+Linear,LinkedList,search,layout=scattered,random,1000000,5,1362.907540,1265.493000,1479.735900,16000000.000000,N/A,N/A,N/A,N/A,N/A,N/A
+Linear,UnrolledLinkedList,build,layout=scattered,random,1000000,5,2.000360,1.903400,2.093900,9142912.000000,N/A,N/A,N/A,N/A,N/A,N/A
+Linear,UnrolledLinkedList,traverse,layout=scattered,random,1000000,5,1.232060,1.106800,1.311600,9142912.000000,N/A,N/A,N/A,N/A,N/A,N/A
+Linear,UnrolledLinkedList,search,layout=scattered,random,1000000,5,31.153940,27.400400,34.252100,9142912.000000,N/A,N/A,N/A,N/A,N/A,N/A

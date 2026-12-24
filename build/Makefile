@@ -56,13 +56,23 @@ RM = "C:\Program Files\CMake\bin\cmake.exe" -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = D:\ALGORITHMS
+CMAKE_SOURCE_DIR = D:\Algorithm
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = D:\ALGORITHMS\build
+CMAKE_BINARY_DIR = D:\Algorithm\build
 
 #=============================================================================
 # Targets provided globally by CMake.
+
+# Special rule for the target test
+test:
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --cyan "Running tests..."
+	"C:\Program Files\CMake\bin\ctest.exe" $(ARGS)
+.PHONY : test
+
+# Special rule for the target test
+test/fast: test
+.PHONY : test/fast
 
 # Special rule for the target edit_cache
 edit_cache:
@@ -86,9 +96,9 @@ rebuild_cache/fast: rebuild_cache
 
 # The main all target
 all: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start D:\ALGORITHMS\build\CMakeFiles D:\ALGORITHMS\build\\CMakeFiles\progress.marks
+	$(CMAKE_COMMAND) -E cmake_progress_start D:\Algorithm\build\CMakeFiles D:\Algorithm\build\\CMakeFiles\progress.marks
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 all
-	$(CMAKE_COMMAND) -E cmake_progress_start D:\ALGORITHMS\build\CMakeFiles 0
+	$(CMAKE_COMMAND) -E cmake_progress_start D:\Algorithm\build\CMakeFiles 0
 .PHONY : all
 
 # The main clean target
@@ -116,6 +126,19 @@ depend:
 .PHONY : depend
 
 #=============================================================================
+# Target rules for targets named benchmark_core
+
+# Build rule for target.
+benchmark_core: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 benchmark_core
+.PHONY : benchmark_core
+
+# fast build rule for target.
+benchmark_core/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/build
+.PHONY : benchmark_core/fast
+
+#=============================================================================
 # Target rules for targets named benchmark
 
 # Build rule for target.
@@ -128,29 +151,474 @@ benchmark/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/build
 .PHONY : benchmark/fast
 
-git/src/main.obj: git/src/main.cpp.obj
-.PHONY : git/src/main.obj
+#=============================================================================
+# Target rules for targets named unit_tests
+
+# Build rule for target.
+unit_tests: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 unit_tests
+.PHONY : unit_tests
+
+# fast build rule for target.
+unit_tests/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\unit_tests.dir\build.make CMakeFiles/unit_tests.dir/build
+.PHONY : unit_tests/fast
+
+src/array_list.obj: src/array_list.cpp.obj
+.PHONY : src/array_list.obj
 
 # target to build an object file
-git/src/main.cpp.obj:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/git/src/main.cpp.obj
-.PHONY : git/src/main.cpp.obj
+src/array_list.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/array_list.cpp.obj
+.PHONY : src/array_list.cpp.obj
 
-git/src/main.i: git/src/main.cpp.i
-.PHONY : git/src/main.i
+src/array_list.i: src/array_list.cpp.i
+.PHONY : src/array_list.i
 
 # target to preprocess a source file
-git/src/main.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/git/src/main.cpp.i
-.PHONY : git/src/main.cpp.i
+src/array_list.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/array_list.cpp.i
+.PHONY : src/array_list.cpp.i
 
-git/src/main.s: git/src/main.cpp.s
-.PHONY : git/src/main.s
+src/array_list.s: src/array_list.cpp.s
+.PHONY : src/array_list.s
 
 # target to generate assembly for a file
-git/src/main.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/git/src/main.cpp.s
-.PHONY : git/src/main.cpp.s
+src/array_list.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/array_list.cpp.s
+.PHONY : src/array_list.cpp.s
+
+src/benchmark_case.obj: src/benchmark_case.cpp.obj
+.PHONY : src/benchmark_case.obj
+
+# target to build an object file
+src/benchmark_case.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj
+.PHONY : src/benchmark_case.cpp.obj
+
+src/benchmark_case.i: src/benchmark_case.cpp.i
+.PHONY : src/benchmark_case.i
+
+# target to preprocess a source file
+src/benchmark_case.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.i
+.PHONY : src/benchmark_case.cpp.i
+
+src/benchmark_case.s: src/benchmark_case.cpp.s
+.PHONY : src/benchmark_case.s
+
+# target to generate assembly for a file
+src/benchmark_case.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.s
+.PHONY : src/benchmark_case.cpp.s
+
+src/binary_search.obj: src/binary_search.cpp.obj
+.PHONY : src/binary_search.obj
+
+# target to build an object file
+src/binary_search.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/binary_search.cpp.obj
+.PHONY : src/binary_search.cpp.obj
+
+src/binary_search.i: src/binary_search.cpp.i
+.PHONY : src/binary_search.i
+
+# target to preprocess a source file
+src/binary_search.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/binary_search.cpp.i
+.PHONY : src/binary_search.cpp.i
+
+src/binary_search.s: src/binary_search.cpp.s
+.PHONY : src/binary_search.s
+
+# target to generate assembly for a file
+src/binary_search.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/binary_search.cpp.s
+.PHONY : src/binary_search.cpp.s
+
+src/csv_writer.obj: src/csv_writer.cpp.obj
+.PHONY : src/csv_writer.obj
+
+# target to build an object file
+src/csv_writer.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.obj
+.PHONY : src/csv_writer.cpp.obj
+
+src/csv_writer.i: src/csv_writer.cpp.i
+.PHONY : src/csv_writer.i
+
+# target to preprocess a source file
+src/csv_writer.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.i
+.PHONY : src/csv_writer.cpp.i
+
+src/csv_writer.s: src/csv_writer.cpp.s
+.PHONY : src/csv_writer.s
+
+# target to generate assembly for a file
+src/csv_writer.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.s
+.PHONY : src/csv_writer.cpp.s
+
+src/data_generator.obj: src/data_generator.cpp.obj
+.PHONY : src/data_generator.obj
+
+# target to build an object file
+src/data_generator.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj
+.PHONY : src/data_generator.cpp.obj
+
+src/data_generator.i: src/data_generator.cpp.i
+.PHONY : src/data_generator.i
+
+# target to preprocess a source file
+src/data_generator.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/data_generator.cpp.i
+.PHONY : src/data_generator.cpp.i
+
+src/data_generator.s: src/data_generator.cpp.s
+.PHONY : src/data_generator.s
+
+# target to generate assembly for a file
+src/data_generator.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/data_generator.cpp.s
+.PHONY : src/data_generator.cpp.s
+
+src/energy_meter.obj: src/energy_meter.cpp.obj
+.PHONY : src/energy_meter.obj
+
+# target to build an object file
+src/energy_meter.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj
+.PHONY : src/energy_meter.cpp.obj
+
+src/energy_meter.i: src/energy_meter.cpp.i
+.PHONY : src/energy_meter.i
+
+# target to preprocess a source file
+src/energy_meter.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.i
+.PHONY : src/energy_meter.cpp.i
+
+src/energy_meter.s: src/energy_meter.cpp.s
+.PHONY : src/energy_meter.s
+
+# target to generate assembly for a file
+src/energy_meter.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.s
+.PHONY : src/energy_meter.cpp.s
+
+src/hash_table.obj: src/hash_table.cpp.obj
+.PHONY : src/hash_table.obj
+
+# target to build an object file
+src/hash_table.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/hash_table.cpp.obj
+.PHONY : src/hash_table.cpp.obj
+
+src/hash_table.i: src/hash_table.cpp.i
+.PHONY : src/hash_table.i
+
+# target to preprocess a source file
+src/hash_table.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/hash_table.cpp.i
+.PHONY : src/hash_table.cpp.i
+
+src/hash_table.s: src/hash_table.cpp.s
+.PHONY : src/hash_table.s
+
+# target to generate assembly for a file
+src/hash_table.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/hash_table.cpp.s
+.PHONY : src/hash_table.cpp.s
+
+src/linked_list.obj: src/linked_list.cpp.obj
+.PHONY : src/linked_list.obj
+
+# target to build an object file
+src/linked_list.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/linked_list.cpp.obj
+.PHONY : src/linked_list.cpp.obj
+
+src/linked_list.i: src/linked_list.cpp.i
+.PHONY : src/linked_list.i
+
+# target to preprocess a source file
+src/linked_list.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/linked_list.cpp.i
+.PHONY : src/linked_list.cpp.i
+
+src/linked_list.s: src/linked_list.cpp.s
+.PHONY : src/linked_list.s
+
+# target to generate assembly for a file
+src/linked_list.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/linked_list.cpp.s
+.PHONY : src/linked_list.cpp.s
+
+src/main.obj: src/main.cpp.obj
+.PHONY : src/main.obj
+
+# target to build an object file
+src/main.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/src/main.cpp.obj
+.PHONY : src/main.cpp.obj
+
+src/main.i: src/main.cpp.i
+.PHONY : src/main.i
+
+# target to preprocess a source file
+src/main.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/src/main.cpp.i
+.PHONY : src/main.cpp.i
+
+src/main.s: src/main.cpp.s
+.PHONY : src/main.s
+
+# target to generate assembly for a file
+src/main.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/src/main.cpp.s
+.PHONY : src/main.cpp.s
+
+src/memory_pool.obj: src/memory_pool.cpp.obj
+.PHONY : src/memory_pool.obj
+
+# target to build an object file
+src/memory_pool.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj
+.PHONY : src/memory_pool.cpp.obj
+
+src/memory_pool.i: src/memory_pool.cpp.i
+.PHONY : src/memory_pool.i
+
+# target to preprocess a source file
+src/memory_pool.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.i
+.PHONY : src/memory_pool.cpp.i
+
+src/memory_pool.s: src/memory_pool.cpp.s
+.PHONY : src/memory_pool.s
+
+# target to generate assembly for a file
+src/memory_pool.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.s
+.PHONY : src/memory_pool.cpp.s
+
+src/merge_sort.obj: src/merge_sort.cpp.obj
+.PHONY : src/merge_sort.obj
+
+# target to build an object file
+src/merge_sort.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/merge_sort.cpp.obj
+.PHONY : src/merge_sort.cpp.obj
+
+src/merge_sort.i: src/merge_sort.cpp.i
+.PHONY : src/merge_sort.i
+
+# target to preprocess a source file
+src/merge_sort.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/merge_sort.cpp.i
+.PHONY : src/merge_sort.cpp.i
+
+src/merge_sort.s: src/merge_sort.cpp.s
+.PHONY : src/merge_sort.s
+
+# target to generate assembly for a file
+src/merge_sort.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/merge_sort.cpp.s
+.PHONY : src/merge_sort.cpp.s
+
+src/options.obj: src/options.cpp.obj
+.PHONY : src/options.obj
+
+# target to build an object file
+src/options.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/options.cpp.obj
+.PHONY : src/options.cpp.obj
+
+src/options.i: src/options.cpp.i
+.PHONY : src/options.i
+
+# target to preprocess a source file
+src/options.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/options.cpp.i
+.PHONY : src/options.cpp.i
+
+src/options.s: src/options.cpp.s
+.PHONY : src/options.s
+
+# target to generate assembly for a file
+src/options.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/options.cpp.s
+.PHONY : src/options.cpp.s
+
+src/platform.obj: src/platform.cpp.obj
+.PHONY : src/platform.obj
+
+# target to build an object file
+src/platform.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/platform.cpp.obj
+.PHONY : src/platform.cpp.obj
+
+src/platform.i: src/platform.cpp.i
+.PHONY : src/platform.i
+
+# target to preprocess a source file
+src/platform.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/platform.cpp.i
+.PHONY : src/platform.cpp.i
+
+src/platform.s: src/platform.cpp.s
+.PHONY : src/platform.s
+
+# target to generate assembly for a file
+src/platform.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/platform.cpp.s
+.PHONY : src/platform.cpp.s
+
+src/quick_sort.obj: src/quick_sort.cpp.obj
+.PHONY : src/quick_sort.obj
+
+# target to build an object file
+src/quick_sort.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/quick_sort.cpp.obj
+.PHONY : src/quick_sort.cpp.obj
+
+src/quick_sort.i: src/quick_sort.cpp.i
+.PHONY : src/quick_sort.i
+
+# target to preprocess a source file
+src/quick_sort.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/quick_sort.cpp.i
+.PHONY : src/quick_sort.cpp.i
+
+src/quick_sort.s: src/quick_sort.cpp.s
+.PHONY : src/quick_sort.s
+
+# target to generate assembly for a file
+src/quick_sort.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/quick_sort.cpp.s
+.PHONY : src/quick_sort.cpp.s
+
+src/red_black_tree.obj: src/red_black_tree.cpp.obj
+.PHONY : src/red_black_tree.obj
+
+# target to build an object file
+src/red_black_tree.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/red_black_tree.cpp.obj
+.PHONY : src/red_black_tree.cpp.obj
+
+src/red_black_tree.i: src/red_black_tree.cpp.i
+.PHONY : src/red_black_tree.i
+
+# target to preprocess a source file
+src/red_black_tree.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/red_black_tree.cpp.i
+.PHONY : src/red_black_tree.cpp.i
+
+src/red_black_tree.s: src/red_black_tree.cpp.s
+.PHONY : src/red_black_tree.s
+
+# target to generate assembly for a file
+src/red_black_tree.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/red_black_tree.cpp.s
+.PHONY : src/red_black_tree.cpp.s
+
+src/test_runner.obj: src/test_runner.cpp.obj
+.PHONY : src/test_runner.obj
+
+# target to build an object file
+src/test_runner.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/test_runner.cpp.obj
+.PHONY : src/test_runner.cpp.obj
+
+src/test_runner.i: src/test_runner.cpp.i
+.PHONY : src/test_runner.i
+
+# target to preprocess a source file
+src/test_runner.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/test_runner.cpp.i
+.PHONY : src/test_runner.cpp.i
+
+src/test_runner.s: src/test_runner.cpp.s
+.PHONY : src/test_runner.s
+
+# target to generate assembly for a file
+src/test_runner.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/test_runner.cpp.s
+.PHONY : src/test_runner.cpp.s
+
+src/unrolled_linked_list.obj: src/unrolled_linked_list.cpp.obj
+.PHONY : src/unrolled_linked_list.obj
+
+# target to build an object file
+src/unrolled_linked_list.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/unrolled_linked_list.cpp.obj
+.PHONY : src/unrolled_linked_list.cpp.obj
+
+src/unrolled_linked_list.i: src/unrolled_linked_list.cpp.i
+.PHONY : src/unrolled_linked_list.i
+
+# target to preprocess a source file
+src/unrolled_linked_list.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/unrolled_linked_list.cpp.i
+.PHONY : src/unrolled_linked_list.cpp.i
+
+src/unrolled_linked_list.s: src/unrolled_linked_list.cpp.s
+.PHONY : src/unrolled_linked_list.s
+
+# target to generate assembly for a file
+src/unrolled_linked_list.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/unrolled_linked_list.cpp.s
+.PHONY : src/unrolled_linked_list.cpp.s
+
+src/vtune_marker.obj: src/vtune_marker.cpp.obj
+.PHONY : src/vtune_marker.obj
+
+# target to build an object file
+src/vtune_marker.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj
+.PHONY : src/vtune_marker.cpp.obj
+
+src/vtune_marker.i: src/vtune_marker.cpp.i
+.PHONY : src/vtune_marker.i
+
+# target to preprocess a source file
+src/vtune_marker.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.i
+.PHONY : src/vtune_marker.cpp.i
+
+src/vtune_marker.s: src/vtune_marker.cpp.s
+.PHONY : src/vtune_marker.s
+
+# target to generate assembly for a file
+src/vtune_marker.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.s
+.PHONY : src/vtune_marker.cpp.s
+
+test/unit_tests.obj: test/unit_tests.cpp.obj
+.PHONY : test/unit_tests.obj
+
+# target to build an object file
+test/unit_tests.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\unit_tests.dir\build.make CMakeFiles/unit_tests.dir/test/unit_tests.cpp.obj
+.PHONY : test/unit_tests.cpp.obj
+
+test/unit_tests.i: test/unit_tests.cpp.i
+.PHONY : test/unit_tests.i
+
+# target to preprocess a source file
+test/unit_tests.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\unit_tests.dir\build.make CMakeFiles/unit_tests.dir/test/unit_tests.cpp.i
+.PHONY : test/unit_tests.cpp.i
+
+test/unit_tests.s: test/unit_tests.cpp.s
+.PHONY : test/unit_tests.s
+
+# target to generate assembly for a file
+test/unit_tests.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\unit_tests.dir\build.make CMakeFiles/unit_tests.dir/test/unit_tests.cpp.s
+.PHONY : test/unit_tests.cpp.s
 
 # Help Target
 help:
@@ -160,10 +628,67 @@ help:
 	@echo ... depend
 	@echo ... edit_cache
 	@echo ... rebuild_cache
+	@echo ... test
 	@echo ... benchmark
-	@echo ... git/src/main.obj
-	@echo ... git/src/main.i
-	@echo ... git/src/main.s
+	@echo ... benchmark_core
+	@echo ... unit_tests
+	@echo ... src/array_list.obj
+	@echo ... src/array_list.i
+	@echo ... src/array_list.s
+	@echo ... src/benchmark_case.obj
+	@echo ... src/benchmark_case.i
+	@echo ... src/benchmark_case.s
+	@echo ... src/binary_search.obj
+	@echo ... src/binary_search.i
+	@echo ... src/binary_search.s
+	@echo ... src/csv_writer.obj
+	@echo ... src/csv_writer.i
+	@echo ... src/csv_writer.s
+	@echo ... src/data_generator.obj
+	@echo ... src/data_generator.i
+	@echo ... src/data_generator.s
+	@echo ... src/energy_meter.obj
+	@echo ... src/energy_meter.i
+	@echo ... src/energy_meter.s
+	@echo ... src/hash_table.obj
+	@echo ... src/hash_table.i
+	@echo ... src/hash_table.s
+	@echo ... src/linked_list.obj
+	@echo ... src/linked_list.i
+	@echo ... src/linked_list.s
+	@echo ... src/main.obj
+	@echo ... src/main.i
+	@echo ... src/main.s
+	@echo ... src/memory_pool.obj
+	@echo ... src/memory_pool.i
+	@echo ... src/memory_pool.s
+	@echo ... src/merge_sort.obj
+	@echo ... src/merge_sort.i
+	@echo ... src/merge_sort.s
+	@echo ... src/options.obj
+	@echo ... src/options.i
+	@echo ... src/options.s
+	@echo ... src/platform.obj
+	@echo ... src/platform.i
+	@echo ... src/platform.s
+	@echo ... src/quick_sort.obj
+	@echo ... src/quick_sort.i
+	@echo ... src/quick_sort.s
+	@echo ... src/red_black_tree.obj
+	@echo ... src/red_black_tree.i
+	@echo ... src/red_black_tree.s
+	@echo ... src/test_runner.obj
+	@echo ... src/test_runner.i
+	@echo ... src/test_runner.s
+	@echo ... src/unrolled_linked_list.obj
+	@echo ... src/unrolled_linked_list.i
+	@echo ... src/unrolled_linked_list.s
+	@echo ... src/vtune_marker.obj
+	@echo ... src/vtune_marker.i
+	@echo ... src/vtune_marker.s
+	@echo ... test/unit_tests.obj
+	@echo ... test/unit_tests.i
+	@echo ... test/unit_tests.s
 .PHONY : help
 
 

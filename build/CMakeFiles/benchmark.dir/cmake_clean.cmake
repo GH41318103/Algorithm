@@ -1,6 +1,6 @@
 file(REMOVE_RECURSE
-  "CMakeFiles/benchmark.dir/git/src/main.cpp.obj"
-  "CMakeFiles/benchmark.dir/git/src/main.cpp.obj.d"
+  "CMakeFiles/benchmark.dir/src/main.cpp.obj"
+  "CMakeFiles/benchmark.dir/src/main.cpp.obj.d"
   "benchmark.exe"
   "benchmark.exe.manifest"
   "benchmark.pdb"

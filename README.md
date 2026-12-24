@@ -1,187 +1,121 @@
-<p align="right">
-  <a href="./README.md">繁體中文</a> | 
-  <a href="./README_EN.md">English</a>
-</p>
+# 資料結構與演算法效能評測
 
----
+以 C++17 實作 8 種資料結構與演算法，比較不同資料分布下的執行時間與記憶體使用。
+評測結果見 [report.md](report.md)，設計依據見 [operation.md](operation.md)、[test data.md](<test data.md>)、[random.md](random.md)。
 
-# 經典資料結構與演算法的效能與空間利用率評測系統
+## 快速開始
 
-本專案以資料結構與演算法的執行時間、記憶體使用及硬體效能特徵為評測重點。除了時間複雜度（Big O），也使用 Intel® VTune™ Profiler 分析 CPU 熱點、記憶體存取與微架構瓶頸。VTune 分析結果另行保存；本專案目前不量測或輸出 RAPL CPU/DRAM 能耗。
-
-## 語言架構
-
-專案採用單一語言操作性（Full-Stack Monolingual）架構，利用 C++ 的底層控制力，結合 C++ 的物件導向特性建立自動化框架：
-
-*   **C++ 評測核心 **
-    *   負責高效率、純粹的經典資料結構與演算法底層實作，消除高階物件的隱性開銷。
-*   **C++ 自動化測試框架 **
-    *   利用 `<random>` 實作具備統計學隨機特性的多樣化資料生成器。
-    *   設計測試執行器（Test Runner），統計演算法執行時間並將測試資料與結果匯出為標準 `CSV` 檔案。
-    *   VTune 的效能分析報告與 benchmark CSV 分開產生，不會自動合併；目前 CSV 的能耗欄位保留為 `N/A`。
-
-
-
-##  核心評測矩陣
-
-評測系統將大數據量（以 `SIZE = 5,000,000` 為基準）輸入至以下三大類別、共 8 種演算法結構中進行兩兩對決：    
-#
-### 第一類：線性資料結構（共 3 種）—— 測試快取區域性與記憶體存取行為。
-
-1. 陣列（Array / std::vector）硬體行為：
-    在記憶體中是一整塊連續空間，適合觀察連續存取、快取預取與執行時間表現。
-
-2. 鏈結串列（Linked List）硬體行為：
-    節點透過指標（Pointer）相連。指標追蹤可能降低記憶體區域性，適合使用 VTune 檢視快取與記憶體存取行為。
-
-3. 分塊鏈結串列（Unrolled Linked List）硬體行為：
-    折衷方案。每個鏈結節點內部儲存一個「小型陣列」，可用來比較區塊化對記憶體區域性、存取延遲與空間使用的影響。
-#
-
-### 第二類：搜尋資料結構（共 3 種）—— 測試指標追蹤、資料存取與平衡維護開銷。
-
-4. 雜湊表（Hash Table / std::unordered_map）硬體行為：
-    透過雜湊函數（Hash Function）計算索引。評測可觀察查找時間、記憶體存取，以及擴容（Rehashing）對執行時間和配置的影響。
-
-5. 紅黑樹（Red-Black Tree / std::map）硬體行為：
-    一種自平衡的二元搜尋樹。搜尋時會沿節點指標移動；插入時的旋轉（Rotation）與變色可作為分析分支行為及執行時間的觀察點。
-
-6. 已排序陣列二分搜尋（Binary Search on Sorted Array）硬體行為：
-    對已排序的連續陣列進行切半搜尋，可作為搜尋時間與記憶體存取行為的比較基準。
-#
-
-### 第三類：排序演算法（共 2 種）—— 測試運算複雜度、分支行為與記憶體搬移。
-
-7. 快速排序（Quick Sort）硬體行為：
-    採用原地排序（In-place），直接在原陣列交換元素。可使用 Hotspots 與 Microarchitecture Exploration 分析執行時間及分支等瓶頸。
-
-8. 合併排序（Merge Sort）硬體行為：
-    採用非原地排序（Out-of-place），使用暫存空間並搬移資料，可使用 Memory Access 與 Memory Consumption 分析記憶體行為及使用量。
-#
-
-##  核心評測矩陣與理論複雜度 (Benchmarking Matrix & Complexity)
-
-評測系統將大數據量（以 `SIZE = 5,000,000` 為基準）輸入至以下三大類別、共 8 種演算法結構中，打破「Big O 相同，硬體效能就相同」的傳統迷思：
-
-### 1. 線性資料結構類（評測核心：快取友善度與記憶體連續性）
-主要觀察快取預取（Cache Prefetching）、記憶體區域性與執行時間之間的關係。
-
-| 資料結構 | 最佳時間 | 平均時間 | 最差時間 | 空間複雜度 | 記憶體額外開銷 (Space Overhead) / 硬體評測亮點 |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **1. 陣列 (Array / Vector)** | O(1) | O(N) | O(N) | O(N) | 記憶體連續，適合觀察快取區域性與順序存取效能。 |
-| **2. 鏈結串列 (Linked List)** | O(1) | O(N) | O(N) | O(N) | 節點包含額外指標；指標追蹤可能增加記憶體延遲與快取未命中。 |
-| **3. 分塊鏈結串列 (Unrolled List)**| O(1) | O(N) | O(N) | O(N) | **中等**：透過內部陣列分塊稀釋指標開銷。用以測試硬體受限環境下的結構改良折衷方案（Trade-off）。 |
-
-### 2. 搜尋資料結構類（評測核心：指標跳躍與平衡開銷）
-主要評測大量資料中的查找時間、記憶體存取與結構維護開銷。
-
-| 資料結構 / 演算法 | 最佳時間 | 平均時間 | 最差時間 | 空間複雜度 | 記憶體額外開銷 (Space Overhead) / 硬體評測亮點 |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **4. 雜湊表 (Hash Table)** | O(1) | O(1) | O(N) | O(N) | 需預留桶空間；可觀察擴容（Rehashing）對執行時間與記憶體配置的影響。 |
-| **5. 紅黑樹 (Red-Black Tree)** | O(1) | O(log N) | O(log N) | O(N) | **高**：每個節點儲存多個指標與顏色標記。搜尋時指標頻繁跳躍，且**旋轉平衡（Rotation）**會消耗大量 CPU 純算力。 |
-| **6. 陣列二分搜尋 (Binary Search)**| O(1) | O(log N) | O(log N) | O(N) | 在已排序的連續陣列上搜尋，可作為搜尋時間與記憶體存取的比較基準。 |
-
-### 3. 排序演算法類（評測核心：運算複雜度與記憶體搬移頻率）
-排序工作可用來比較 CPU 執行時間、分支行為與記憶體搬移（CPU 與記憶體存取）特徵。
-
-| 排序演算法 | 最佳時間 | 平均時間 | 最差時間 | 輔助空間複雜度 | 記憶體搬移與分配特徵 / 硬體評測亮點 |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **7. 快速排序 (Quick Sort)** | O(N log N) | O(N log N) | O(N²) | O(log N) | 原地排序（In-place），可分析分支行為與執行時間。 |
-| **8. 合併排序 (Merge Sort)** | O(N log N) | O(N log N) | O(N log N) | O(N) | 非原地排序（Out-of-place），使用暫存空間並搬移資料；可分析記憶體存取與使用量。 |
-
-###  實驗資料變因
-所有測試項目均會在以下三種資料特徵下進行交叉比對：
-1. **隨機分佈資料 (Random Data)**
-2. **近乎已排序資料 (Nearly Sorted Data)**
-3. **高密度重複資料 (Highly Duplicate Data)**
-
----
-
-## Windows (Intel CPU) 開發與效能分析工具鏈
-
-本專案以 **Windows 11 + Intel CPU** 為開發環境。Benchmark 與 VTune 分別產生結果，VTune 不會直接填入 benchmark CSV。
-
-1. **Hotspots**：分析函式/程式碼熱點、執行時間、CPU 使用率與呼叫堆疊。
-2. **Memory Access 與 Microarchitecture Exploration**：依處理器及可用事件分析記憶體存取、快取相關行為與 CPU 微架構瓶頸。
-3. **Memory Consumption**：分析記憶體使用與配置；此結果與 benchmark 計時 CSV 分開。
-4. **ITT 區段標記**：每次演算法測試會以 `類別/演算法 [分布, size, seed]` 命名，例如 `linear/array [random, size=..., seed=...]`，方便在 VTune 中辨認資料結構與輸入條件。標記不會自行啟動 VTune 收集；Memory Consumption 仍須另外選擇該分析類型。
-   *   VS Code 建置工作會使用 `VTUNE_PROFILER_2026_DIR` 指向的 ITT SDK。使用 CMake 時可設定 `-DBENCHMARK_WITH_VTUNE_ITT=ON`。
-5. **系統輸出與視覺化**
-    *   上層透過 Windows API `SetConsoleOutputCP(65001)` 解決命令列 UTF-8 中文亂碼。
-    *   Benchmark 預設測試資料量為 20,000 至 100,000，每 10,000 筆一級（可用 `--sizes` 自訂），讓繪圖有多個資料點呈現趨勢。CSV 記錄資料類別、結構、分布、資料量、種子及中位數執行時間；`cpu_energy_j` 與 `dram_energy_j` 欄位目前為 `N/A`。Python (Matplotlib) 腳本繪製各類別與資料分布下的資料量/執行時間圖。
-
-```mermaid
-graph TD
-
-    classDef cppStyle fill:#1f4e79,stroke:#002060,stroke-width:2px,color:#fff;
-    classDef cStyle fill:#2f5597,stroke:#203764,stroke-width:2px,color:#fff;
-
-    subgraph C++_Framework ["C++ 自動化測試框架"]
-        A["1. 隨機 / 特殊資料生成器 (random)"]
-        B["2. 測試執行器 (Test Runner 類別)"]
-        C["3. 數據統計與 CSV 檔案導出 (ofstream)"]
-    end
-    
-    subgraph Profiler ["Intel VTune Profiler（獨立分析）"]
-        D["1. Hotspots：執行時間與 CPU 熱點"]
-        E["2. Memory Access / Microarchitecture：記憶體與 CPU 瓶頸"]
-    end
-
-    C++_Framework -->|執行 benchmark| Profiler
-
-    class A,B,C cppStyle;
-    class D,E cppStyle;
-```
-## 流程圖
-
-```mermaid
-graph TD
-    classDef top fill:#4fc3f7,stroke:#0288d1,stroke-width:2px,color:#000000;
-    classDef mid fill:#d7ccc8,stroke:#5d4037,stroke-width:2px,color:#000000;
-    classDef btm fill:#ff8a65,stroke:#d84315,stroke-width:2px,color:#000000;
-    classDef out fill:#81c784,stroke:#2e7d32,stroke-width:2px,color:#000000;
-    
-    style TopLevel fill:#1e1e1e,stroke:#4fc3f7,stroke-width:1px,color:#ffffff
-    style MidLevel fill:#1e1e1e,stroke:#d7ccc8,stroke-width:1px,color:#ffffff
-    style BtmLevel fill:#1e1e1e,stroke:#ff8a65,stroke-width:1px,color:#ffffff
-    style OutLevel fill:#1e1e1e,stroke:#81c784,stroke-width:1px,color:#ffffff
-
-    subgraph TopLevel [1. 測試控制與環境優化 - 頂層]
-        A[多樣化數據生成<br/>Random / Nearly Sorted]:::top
-        B[測試生命週期控制<br/>Warm-up / Executing]:::top
-        H[環境噪音隔離控制<br/>P-Core 親和性 / 固定頻率]:::top
-    end
-
-    subgraph MidLevel [2. C++ 演算法評測核心 - 中層]
-        D[八種評測方案矩陣<br/>線性結構 / 搜尋 / 排序]:::mid
-        E[記憶體優化控管<br/>手動記憶體對齊 Alignment]:::mid
-    end
-
-    subgraph BtmLevel [3. VTune 效能分析]
-        F[Intel® VTune™ Hotspots<br/>執行時間 / CPU 使用率]:::btm
-        G[Intel® VTune™ Memory Access / Microarchitecture<br/>記憶體與 CPU 瓶頸]:::btm
-    end
-
-    subgraph OutLevel [4. Benchmark 結果輸出]
-        C[Benchmark CSV / 執行時間圖表]:::out
-    end
-
-    subgraph VtuneOut [5. VTune 獨立分析結果]
-        J[VTune profiling 報告]:::out
-    end
-
-    A --> D
-    B --> D
-    H --> D
-    
-    D --> E
-    
-    E --> F
-    E --> G
-    
-    F --> J
-    G --> J
+```powershell
+cmake -S . -B build -G "MinGW Makefiles"
+cmake --build build -j 8
+ctest --test-dir build -j 7        # 單元測試
+.\build\benchmark.exe              # 完整評測，i7-12700H 約 1 分鐘
+python tools\plot_results.py       # 繪圖，需要 matplotlib
 ```
 
+VS Code 可直接使用「執行工作」中的對應項目。評測時請接上電源並關閉其他程式，且不要同時執行兩個 benchmark（兩者會固定在同一顆核心）。
 
+結果輸出到 `dowlond/`，**每次執行會覆寫同名檔案**，要保留請用 `--output` 指定其他路徑：
 
+- `benchmark_results.csv`：每個種子的中位數
+- `benchmark_results_summary.csv`：各種子中位數的平均、最小與最大值
+- `time_*.png`、`memory.png`、`energy.png`、`energy_3d.png`：圖表（後兩者只在有能量資料時產生）
+
+## 檔案結構
+
+標頭檔在 `head/`，實作在 `src/`，檔名一一對應。
+
+| 演算法 | 檔案（.h / .cpp） |
+| :--- | :--- |
+| 1. 陣列 | `array_list` |
+| 2. 鏈結串列 | `linked_list` |
+| 3. 分塊鏈結串列 | `unrolled_linked_list` |
+| 4. 雜湊表 | `hash_table` |
+| 5. 紅黑樹 | `red_black_tree` |
+| 6. 陣列二分搜尋 | `binary_search` |
+| 7. 快速排序 | `quick_sort` |
+| 8. 合併排序 | `merge_sort` |
+
+| 測試框架 | 職責 |
+| :--- | :--- |
+| `memory_pool` | 節點用的預先配置記憶體池，64 位元組對齊 |
+| `data_generator` | 以 `mt19937_64` 產生三種分布的資料與查詢鍵 |
+| `benchmark_case` | 將 8 種演算法包裝成共同介面，並集中登錄 |
+| `test_runner` | 暖機、重複計時、統計與結果比對 |
+| `csv_writer`、`options` | CSV 輸出、命令列參數 |
+| `energy_meter` | 選用的 CPU 能量量測 |
+| `platform`、`vtune_marker` | 計時器、P-Core 固定、UTF-8 主控台；ITT 標記 |
+
+新增演算法：建立 `.h`/`.cpp`，在 `src/benchmark_case.cpp` 的 `make_all_cases()` 加一筆，並將 `.cpp` 加入 `CMakeLists.txt`。若要出現在圖表中，再加入 `tools/plot_results.py` 的名稱表。
+
+## 量測內容
+
+| 類別 | 操作 |
+| :--- | :--- |
+| 線性 | `build` 逐一加入 N 筆；`traverse` 走訪加總；`search` 線性搜尋 32 次 |
+| 搜尋 | `build` 建立索引（二分搜尋為複製後排序）；`search` 查詢 100,000 次 |
+| 排序 | `sort` 排序 N 筆 |
+
+- 查詢鍵一半存在、一半不存在。CSV 中的 `search` 時間是**全部查詢的總和**。
+- 每個種子暖機 2 次、計時 10 次，去除最大與最小值後取中位數，再對 5 個種子平均。
+- 極短的唯讀操作會批次重複後取平均，避免受限於計時器解析度。
+- 同類別的演算法對同一輸入必須得到相同結果，否則程式中止。
+- `memory_bytes` 是資料結構實際使用的空間；排序為資料加輔助空間。
+- 能量欄位只有使用 `--energy` 時才有數值，見「CPU 能量」。
+
+## 常用實驗
+
+```powershell
+# 文件中的 500 萬筆基準
+.\build\benchmark.exe --sizes 5000000 --output dowlond\large.csv
+
+# 快速排序退化：完全升序，首元素 pivot 對照三數取中
+.\build\benchmark.exe --algo QuickSort --dist nearly_sorted --perturb 0 --sizes 20000,40000,80000 --output dowlond\pivot_first.csv
+.\build\benchmark.exe --algo QuickSort --dist nearly_sorted --perturb 0 --sizes 20000,40000,80000 --pivot median3 --output dowlond\pivot_median3.csv
+
+# 節點散落於記憶體時的指標追蹤成本
+.\build\benchmark.exe --algo Array,LinkedList,UnrolledLinkedList --node-layout scattered --sizes 1000000 --output dowlond\scattered.csv
+```
+
+完整參數見 `.\build\benchmark.exe --help`。
+
+## CPU 能量
+
+```powershell
+.\build\benchmark.exe --energy --sizes 1000000 --output dowlond\energy.csv
+python tools\plot_results.py dowlond\energy_summary.csv --output-dir dowlond\energy_charts
+```
+
+計時完成後，每個操作再重複執行 2 秒（可用 `--energy-seconds` 調整），由 Windows Energy Meter 的 `RAPL_Package0_PKG` 計數器取得能量差。上面的指令約需 11 分鐘；不建議搭配預設的 9 級資料量，會超過 1 小時。
+
+| 欄位 | 意義 |
+| :--- | :--- |
+| `cpu_energy_j` | 單次操作的淨能量，已扣除閒置功耗 |
+| `cpu_package_energy_j` | 單次操作期間整顆 CPU 的能量，未扣除 |
+| `idle_power_w` | 該組資料測試前 3 秒的平均閒置功率 |
+| `dram_energy_j` | 不量測，固定為 `N/A` |
+
+- `search` 的能量與時間一樣，是**全部查詢的總和**。
+- 讀數涵蓋整顆 CPU，包含背景程式與內顯。量測時請關閉其他程式，並使用多個種子比較。
+- **比較演算法時以 `cpu_package_energy_j` 為主。** 淨能量取決於閒置功率的估計，背景負載變動時會明顯偏差，甚至為負值。在 i7-12700H 上以 100 萬筆隨機資料重測兩輪（雜湊表與兩種排序），未扣除的能量相差 1–19%，淨能量最多差到約 2 倍。能量圖因此使用未扣除的能量。
+- `energy_3d.png` 只有白點是實測值，曲面是點與點之間的內插，適合看整體起伏；要讀數值或比較請用 `energy.png`。
+- 還原輸入等準備工作依時間比例排除，並假設其功率與操作本身相同。
+
+## 解讀結果時請注意
+
+- **鏈結串列預設是理想情況。** 節點由記憶體池依序配置，在記憶體中相鄰，硬體預取仍然有效。要觀察碎片化後的指標跳躍，請用 `--node-layout scattered`。
+- **1% 擾動不足以讓快速排序呈現 O(N²)。** 被移動的元素偶爾成為 pivot，會切開區間。要看到平方成長請用 `--perturb 0`。
+- **重複鍵的處理不同。** 雜湊表與紅黑樹將重複鍵合併為一個節點並計數，因此高重複資料下最多只有 101 個節點；陣列仍保存全部 N 筆。
+- **雜湊表的 `build` 包含擴容。** 節點來自記憶體池，但桶陣列在擴容時會重新配置，所以時間不一定隨 N 平滑增加。
+- 相同種子只保證在同一編譯器與標準函式庫下重現；C++ 標準未規定 `uniform_int_distribution` 等分布的演算法。
+
+## VTune
+
+```powershell
+cmake -S . -B build-vtune -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBENCHMARK_WITH_VTUNE_ITT=ON
+cmake --build build-vtune -j 8
+& "$env:VTUNE_PROFILER_2026_DIR\bin64\vtune.exe" -collect hotspots -result-dir vtune_hotspots -- .\build-vtune\benchmark.exe --sizes 300000 --seeds 42 --output dowlond\vtune_run.csv
+& "$env:VTUNE_PROFILER_2026_DIR\bin64\vtune.exe" -report hotspots -r vtune_hotspots -group-by task
+```
+
+`RelWithDebInfo` 保留函式名稱。區段分兩層：`Search/HashTable [random, size=300000, seed=42]` 與其中的 `HashTable/build`。

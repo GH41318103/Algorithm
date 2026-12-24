@@ -1,0 +1,216 @@
+#include "benchmark_case.h"
+
+#include <algorithm>
+#include <stdexcept>
+#include <utility>
+
+#include "array_list.h"
+#include "binary_search.h"
+#include "hash_table.h"
+#include "linked_list.h"
+#include "merge_sort.h"
+#include "red_black_tree.h"
+#include "unrolled_linked_list.h"
+
+namespace {
+
+template <typename Container>
+std::uint64_t count_hits(const Container& container, const std::vector<std::int64_t>& queries) {
+    std::uint64_t hits = 0;
+    for (std::int64_t query : queries) {
+        hits += container.contains(query) ? 1 : 0;
+    }
+    return hits;
+}
+
+// 線性結構：建立、完整走訪、線性搜尋。
+template <typename List>
+class LinearCase : public BenchmarkCase {
+public:
+    template <typename... Args>
+    explicit LinearCase(const Dataset& dataset, Args... args)
+        : dataset_(dataset), list_(dataset.values.size(), args...) {}
+
+    std::vector<std::string> operations() const override {
+        return {"build", "traverse", "search"};
+    }
+
+    void before_run(const std::string& operation) override {
+        if (operation == "build") {
+            list_.clear();
+        }
+    }
+
+    void run(const std::string& operation) override {
+        if (operation == "build") {
+            for (std::int64_t value : dataset_.values) {
+                list_.push_back(value);
+            }
+            result_ = list_.size();
+        } else if (operation == "traverse") {
+            result_ = list_.sum();
+        } else {
+            result_ = count_hits(list_, dataset_.linear_queries);
+        }
+    }
+
+    std::uint64_t result() const override { return result_; }
+    std::size_t memory_bytes() const override { return list_.memory_bytes(); }
+
+private:
+    const Dataset& dataset_;
+    List list_;
+    std::uint64_t result_ = 0;
+};
+
+// 以逐筆插入建立的搜尋結構：雜湊表、紅黑樹。
+template <typename Index>
+class IndexCase : public BenchmarkCase {
+public:
+    IndexCase(const Dataset& dataset, NodeLayout layout)
+        : dataset_(dataset), index_(dataset.values.size(), layout) {}
+
+    std::vector<std::string> operations() const override { return {"build", "search"}; }
+
+    void before_run(const std::string& operation) override {
+        if (operation == "build") {
+            index_.clear();
+        }
+    }
+
+    void run(const std::string& operation) override {
+        if (operation == "build") {
+            for (std::int64_t value : dataset_.values) {
+                index_.insert(value);
+            }
+            result_ = dataset_.values.size();
+        } else {
+            result_ = count_hits(index_, dataset_.index_queries);
+        }
+    }
+
+    std::uint64_t result() const override { return result_; }
+    std::size_t memory_bytes() const override { return index_.memory_bytes(); }
+
+private:
+    const Dataset& dataset_;
+    Index index_;
+    std::uint64_t result_ = 0;
+};
+
+// 二分搜尋：build 為複製並排序整個陣列。
+class BinarySearchCase : public BenchmarkCase {
+public:
+    explicit BinarySearchCase(const Dataset& dataset)
+        : dataset_(dataset), array_(dataset.values.size()) {}
+
+    std::vector<std::string> operations() const override { return {"build", "search"}; }
+    void before_run(const std::string&) override {}
+
+    void run(const std::string& operation) override {
+        if (operation == "build") {
+            array_.build(dataset_.values);
+            result_ = array_.size();
+        } else {
+            result_ = count_hits(array_, dataset_.index_queries);
+        }
+    }
+
+    std::uint64_t result() const override { return result_; }
+    std::size_t memory_bytes() const override { return array_.memory_bytes(); }
+
+private:
+    const Dataset& dataset_;
+    SortedArray array_;
+    std::uint64_t result_ = 0;
+};
+
+// 排序：每次計時前還原未排序的輸入。
+class SortCase : public BenchmarkCase {
+public:
+    using Sorter = std::function<void(std::vector<std::int64_t>&, std::vector<std::int64_t>&)>;
+
+    // buffer_size 為合併排序的暫存元素數；extra_bytes 為其他固定輔助空間。
+    SortCase(const Dataset& dataset, Sorter sorter, std::size_t buffer_size,
+             std::size_t extra_bytes)
+        : dataset_(dataset),
+          sorter_(std::move(sorter)),
+          data_(dataset.values.size()),
+          buffer_(buffer_size),
+          extra_bytes_(extra_bytes) {}
+
+    std::vector<std::string> operations() const override { return {"sort"}; }
+
+    void before_run(const std::string&) override {
+        std::copy(dataset_.values.begin(), dataset_.values.end(), data_.begin());
+    }
+
+    void run(const std::string&) override { sorter_(data_, buffer_); }
+
+    std::uint64_t result() const override {
+        if (!std::is_sorted(data_.begin(), data_.end())) {
+            throw std::runtime_error("排序結果錯誤：輸出不是升序");
+        }
+        // 與順序相關的雜湊（FNV-1a 形式），用來比對兩種排序的輸出內容。
+        std::uint64_t digest = 14695981039346656037ULL;
+        for (std::int64_t value : data_) {
+            digest = (digest ^ static_cast<std::uint64_t>(value)) * 1099511628211ULL;
+        }
+        return digest;
+    }
+
+    std::size_t memory_bytes() const override {
+        return (data_.size() + buffer_.size()) * sizeof(std::int64_t) + extra_bytes_;
+    }
+
+private:
+    const Dataset& dataset_;
+    Sorter sorter_;
+    std::vector<std::int64_t> data_;
+    std::vector<std::int64_t> buffer_;
+    std::size_t extra_bytes_;
+};
+
+}  // namespace
+
+std::vector<CaseInfo> make_all_cases(const CaseConfig& config) {
+    const NodeLayout layout = config.node_layout;
+    const PivotStrategy pivot = config.pivot;
+    const std::string layout_variant = std::string("layout=") + to_string(layout);
+    const std::string pivot_variant = std::string("pivot=") + to_string(pivot);
+
+    return {
+        {"Linear", "Array", "",
+         [](const Dataset& d) { return std::make_unique<LinearCase<ArrayList>>(d); }},
+        {"Linear", "LinkedList", layout_variant,
+         [=](const Dataset& d) { return std::make_unique<LinearCase<LinkedList>>(d, layout); }},
+        {"Linear", "UnrolledLinkedList", layout_variant,
+         [=](const Dataset& d) {
+             return std::make_unique<LinearCase<UnrolledLinkedList>>(d, layout);
+         }},
+        {"Search", "HashTable", layout_variant,
+         [=](const Dataset& d) { return std::make_unique<IndexCase<HashTable>>(d, layout); }},
+        {"Search", "RedBlackTree", layout_variant,
+         [=](const Dataset& d) { return std::make_unique<IndexCase<RedBlackTree>>(d, layout); }},
+        {"Search", "BinarySearch", "",
+         [](const Dataset& d) { return std::make_unique<BinarySearchCase>(d); }},
+        {"Sort", "QuickSort", pivot_variant,
+         [=](const Dataset& d) {
+             return std::make_unique<SortCase>(
+                 d,
+                 [=](std::vector<std::int64_t>& data, std::vector<std::int64_t>&) {
+                     quick_sort(data.data(), data.size(), pivot);
+                 },
+                 0, quick_sort_auxiliary_bytes());
+         }},
+        {"Sort", "MergeSort", "",
+         [](const Dataset& d) {
+             return std::make_unique<SortCase>(
+                 d,
+                 [](std::vector<std::int64_t>& data, std::vector<std::int64_t>& buffer) {
+                     merge_sort(data.data(), buffer.data(), data.size());
+                 },
+                 d.values.size(), 0);
+         }},
+    };
+}

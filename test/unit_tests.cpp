@@ -1,0 +1,348 @@
+// 以標準函式庫為對照，驗證 8 種演算法與測試框架。不依賴外部測試套件。
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <functional>
+#include <iostream>
+#include <limits>
+#include <map>
+#include <new>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "array_list.h"
+#include "binary_search.h"
+#include "data_generator.h"
+#include "hash_table.h"
+#include "linked_list.h"
+#include "memory_pool.h"
+#include "merge_sort.h"
+#include "options.h"
+#include "platform.h"
+#include "quick_sort.h"
+#include "red_black_tree.h"
+#include "test_runner.h"
+#include "unrolled_linked_list.h"
+
+namespace {
+
+int failures = 0;
+
+#define CHECK(condition)                                                          \
+    do {                                                                          \
+        if (!(condition)) {                                                       \
+            ++failures;                                                           \
+            std::cerr << "FAIL " << __FILE__ << ":" << __LINE__ << "  " #condition \
+                      << std::endl;                                               \
+        }                                                                         \
+    } while (false)
+
+using Values = std::vector<std::int64_t>;
+
+const std::vector<Distribution> kDistributions = {
+    Distribution::Random, Distribution::NearlySorted, Distribution::HighlyDuplicate};
+
+// 邊界案例加上三種分布的各種大小
+std::vector<Values> make_inputs() {
+    constexpr auto kMin = std::numeric_limits<std::int64_t>::min();
+    constexpr auto kMax = std::numeric_limits<std::int64_t>::max();
+    std::vector<Values> inputs = {
+        {}, {7}, {2, 1}, {1, 2}, {5, 5}, {kMax, kMin, 0, kMin, kMax, -1}, Values(1000, 3)};
+    Values ascending, descending;
+    for (std::int64_t i = 0; i < 2000; ++i) {
+        ascending.push_back(i);
+        descending.push_back(-i);
+    }
+    inputs.push_back(ascending);
+    inputs.push_back(descending);
+    for (std::size_t size = 3; size <= 40; ++size) {
+        inputs.push_back(
+            generate_dataset(Distribution::HighlyDuplicate, size, size, 0, 0, {}).values);
+        inputs.push_back(generate_dataset(Distribution::Random, size, size, 0, 0, {}).values);
+    }
+    for (Distribution distribution : kDistributions) {
+        inputs.push_back(generate_dataset(distribution, 20000, 42, 0, 0, {}).values);
+    }
+    return inputs;
+}
+
+template <typename List>
+void check_list(List& list, const Values& input) {
+    // 執行兩輪以確認 clear() 後可重複使用
+    for (int round = 0; round < 2; ++round) {
+        list.clear();
+        CHECK(list.size() == 0);
+        CHECK(list.sum() == 0);
+        CHECK(!list.contains(1));
+        std::uint64_t expected = 0;
+        for (std::int64_t value : input) {
+            list.push_back(value);
+            expected += static_cast<std::uint64_t>(value);
+        }
+        CHECK(list.size() == input.size());
+        CHECK(list.sum() == expected);
+        if (!input.empty()) {
+            CHECK(list.contains(input.front()));
+            CHECK(list.contains(input[input.size() / 2]));
+            CHECK(list.contains(input.back()));
+        }
+        const std::int64_t absent = 123456789;
+        CHECK(list.contains(absent) ==
+              (std::find(input.begin(), input.end(), absent) != input.end()));
+    }
+}
+
+template <typename Index>
+void check_index(Index& index, const Values& input) {
+    for (int round = 0; round < 2; ++round) {
+        index.clear();
+        CHECK(!index.contains(1));
+        std::map<std::int64_t, std::size_t> expected;
+        for (std::int64_t value : input) {
+            index.insert(value);
+            ++expected[value];
+        }
+        CHECK(index.unique_size() == expected.size());
+        bool all_match = true;
+        for (const auto& entry : expected) {
+            all_match = all_match && index.count(entry.first) == entry.second;
+            const std::int64_t neighbour = entry.first ^ 1;  // 相鄰鍵通常不存在
+            all_match =
+                all_match && index.contains(neighbour) == (expected.count(neighbour) != 0);
+        }
+        CHECK(all_match);
+    }
+}
+
+void test_linear_structures() {
+    for (const Values& input : make_inputs()) {
+        ArrayList array(input.size());
+        check_list(array, input);
+        for (NodeLayout layout : {NodeLayout::Sequential, NodeLayout::Scattered}) {
+            LinkedList linked(input.size(), layout);
+            check_list(linked, input);
+            UnrolledLinkedList unrolled(input.size(), layout);
+            check_list(unrolled, input);
+        }
+    }
+}
+
+void test_search_structures() {
+    for (const Values& input : make_inputs()) {
+        for (NodeLayout layout : {NodeLayout::Sequential, NodeLayout::Scattered}) {
+            HashTable table(input.size(), layout);
+            check_index(table, input);
+            CHECK(table.unique_size() <= table.bucket_count());
+            RedBlackTree tree(input.size(), layout);
+            check_index(tree, input);
+            CHECK(tree.is_valid());
+        }
+
+        SortedArray array(input.size());
+        array.build(input);
+        const std::multimap<std::int64_t, int> expected = [&] {
+            std::multimap<std::int64_t, int> map;
+            for (std::int64_t v : input) map.emplace(v, 0);
+            return map;
+        }();
+        bool all_match = true;
+        for (std::int64_t v : input) {
+            all_match = all_match && array.contains(v) &&
+                        array.contains(v ^ 1) == (expected.count(v ^ 1) != 0);
+        }
+        CHECK(all_match);
+        CHECK(array.contains(987654321) == (expected.count(987654321) != 0));
+    }
+
+    const Values sorted = {1, 3, 3, 5};
+    CHECK(binary_search_lower_bound(sorted.data(), sorted.size(), 0) == 0);
+    CHECK(binary_search_lower_bound(sorted.data(), sorted.size(), 3) == 1);
+    CHECK(binary_search_lower_bound(sorted.data(), sorted.size(), 4) == 3);
+    CHECK(binary_search_lower_bound(sorted.data(), sorted.size(), 6) == 4);
+}
+
+void test_sorting() {
+    for (const Values& input : make_inputs()) {
+        Values expected = input;
+        std::sort(expected.begin(), expected.end());
+        for (PivotStrategy pivot :
+             {PivotStrategy::First, PivotStrategy::Middle, PivotStrategy::MedianOfThree}) {
+            Values data = input;
+            quick_sort(data.data(), data.size(), pivot);
+            CHECK(data == expected);
+        }
+        Values data = input;
+        Values buffer(input.size());
+        merge_sort(data.data(), buffer.data(), data.size());
+        CHECK(data == expected);
+    }
+}
+
+void test_memory_pool() {
+    for (NodeLayout layout : {NodeLayout::Sequential, NodeLayout::Scattered}) {
+        MemoryPool pool(64, 100, layout);
+        std::vector<void*> slots;
+        for (int i = 0; i < 100; ++i) {
+            slots.push_back(pool.allocate());
+        }
+        std::sort(slots.begin(), slots.end());
+        CHECK(std::unique(slots.begin(), slots.end()) == slots.end());
+        CHECK(reinterpret_cast<std::uintptr_t>(slots.front()) % MemoryPool::kAlignment == 0);
+        bool exhausted = false;
+        try {
+            pool.allocate();
+        } catch (const std::bad_alloc&) {
+            exhausted = true;
+        }
+        CHECK(exhausted);
+        pool.reset();
+        CHECK(pool.used_bytes() == 0);
+        CHECK(pool.allocate() != nullptr);
+    }
+}
+
+void test_data_generator() {
+    constexpr std::size_t kSize = 50000;
+    for (Distribution distribution : kDistributions) {
+        const Dataset a = generate_dataset(distribution, kSize, 42, 32, 1000, {});
+        const Dataset b = generate_dataset(distribution, kSize, 42, 32, 1000, {});
+        const Dataset c = generate_dataset(distribution, kSize, 100, 32, 1000, {});
+        CHECK(a.values.size() == kSize);
+        CHECK(a.values == b.values);
+        CHECK(a.index_queries == b.index_queries);
+        CHECK(a.values != c.values);
+
+        Values sorted = a.values;
+        std::sort(sorted.begin(), sorted.end());
+        const auto hits =
+            std::count_if(a.index_queries.begin(), a.index_queries.end(), [&](std::int64_t q) {
+                return std::binary_search(sorted.begin(), sorted.end(), q);
+            });
+        CHECK(hits == 500);
+
+        if (distribution == Distribution::NearlySorted) {
+            std::size_t moved = 0;
+            for (std::size_t i = 0; i < kSize; ++i) {
+                moved += a.values[i] != sorted[i];
+            }
+            CHECK(moved > kSize * 8 / 1000 && moved <= kSize / 100);  // 約 1%
+        }
+        if (distribution == Distribution::HighlyDuplicate) {
+            CHECK(sorted.front() == 0 && sorted.back() == 100);
+        }
+    }
+
+    GeneratorConfig zipf;
+    zipf.duplicate_mode = DuplicateMode::Zipf;
+    const Values values =
+        generate_dataset(Distribution::HighlyDuplicate, kSize, 42, 0, 0, zipf).values;
+    CHECK(std::count(values.begin(), values.end(), 0) >
+          5 * std::count(values.begin(), values.end(), 10));
+}
+
+void test_runner_and_statistics() {
+    CHECK(trimmed_median({5.0}) == 5.0);
+    CHECK(trimmed_median({1.0, 3.0}) == 2.0);
+    CHECK(trimmed_median({100.0, 2.0, 1.0, 3.0}) == 2.5);
+
+    RunnerConfig config;
+    config.sizes = {1, 500};
+    config.seeds = {42, 100};
+    config.distributions = kDistributions;
+    config.iterations = 3;
+    config.warmup = 1;
+    config.index_queries = 100;
+    const auto records = TestRunner(config).run();
+    // 每個種子：線性 3 種 x 3 操作 + 搜尋 3 種 x 2 操作 + 排序 2 種 = 17 筆
+    CHECK(records.size() == 2 * 2 * 3 * 17);
+    const auto summaries = summarize(records);
+    CHECK(summaries.size() == 2 * 3 * 17);
+    CHECK(std::all_of(summaries.begin(), summaries.end(), [](const SummaryRecord& s) {
+        return s.seed_count == 2 && s.min_ms <= s.average_ms && s.average_ms <= s.max_ms &&
+               s.average_memory_bytes > 0;
+    }));
+
+    CHECK(!records[0].energy && summaries[0].energy_count == 0);
+
+    // 20 J / 2 s = 10 W，扣除閒置 4 W；操作佔 1 s、共 10 次，每次 0.1 s
+    const EnergyResult energy = energy_per_operation(20.0, 2.0, 1.0, 10, 4.0);
+    CHECK(std::abs(energy.package_joules - 1.0) < 1e-12);
+    CHECK(std::abs(energy.net_joules - 0.6) < 1e-12);
+
+    std::vector<BenchmarkRecord> pair = {records[0], records[0]};
+    pair[0].median_ms = 1.0;
+    pair[1].median_ms = 3.0;
+    CHECK(summarize(pair).size() == 1 && summarize(pair)[0].average_ms == 2.0);
+
+    pair[0].energy = EnergyResult{-1.0, 2.0, 5.0};
+    pair[1].energy = EnergyResult{3.0, 6.0, 5.0};
+    const SummaryRecord s = summarize(pair)[0];
+    CHECK(s.average_net_joules == 1.0 && s.min_net_joules == -1.0 && s.max_net_joules == 3.0);
+    CHECK(s.average_package_joules == 4.0 && s.min_package_joules == 2.0 &&
+          s.max_package_joules == 6.0);
+}
+
+void test_options() {
+    const auto parse = [](std::vector<const char*> args) {
+        args.insert(args.begin(), "benchmark");
+        return parse_options(static_cast<int>(args.size()), args.data());
+    };
+    CHECK(parse({}).runner.sizes.size() == 9);
+    CHECK(parse({}).runner.seeds.size() == 5);
+    CHECK((parse({"--sizes", "10,20,10"}).runner.sizes == std::vector<std::size_t>{10, 20}));
+    CHECK(parse({"--pivot", "median3"}).runner.cases.pivot == PivotStrategy::MedianOfThree);
+    CHECK(parse({"--help"}).show_help);
+    CHECK(!parse({}).runner.measure_energy);
+    CHECK(parse({"--energy", "--sizes", "10"}).runner.measure_energy);
+    CHECK(parse({"--energy-seconds", "5"}).runner.measure_energy);
+    CHECK(parse({"--energy-seconds", "5"}).runner.energy_seconds == 5);
+
+    const std::vector<std::vector<const char*>> invalid = {
+        {"--sizes", "0"},     {"--sizes", "-5"},      {"--sizes", "abc"}, {"--sizes"},
+        {"--algo", "Foo"},    {"--perturb", "2"},     {"--bogus", "1"},   {"--iterations", "0"},
+        {"--energy-seconds", "0"}, {"--sizes", ","},     {"--perturb", "0.1x"}};
+    for (const auto& args : invalid) {
+        bool rejected = false;
+        try {
+            parse(args);
+        } catch (const std::invalid_argument&) {
+            rejected = true;
+        }
+        CHECK(rejected);
+    }
+}
+
+}  // namespace
+
+// 用法：unit_tests [測試名稱]；不給名稱則執行全部。
+int main(int argc, char* argv[]) {
+    enable_utf8_console();
+    const std::vector<std::pair<std::string, std::function<void()>>> tests = {
+        {"linear", test_linear_structures},
+        {"search", test_search_structures},
+        {"sort", test_sorting},
+        {"memory_pool", test_memory_pool},
+        {"data_generator", test_data_generator},
+        {"runner", test_runner_and_statistics},
+        {"options", test_options},
+    };
+    const std::string selected = argc > 1 ? argv[1] : "";
+    std::size_t executed = 0;
+    for (const auto& test : tests) {
+        if (!selected.empty() && selected != test.first) {
+            continue;
+        }
+        ++executed;
+        const int before = failures;
+        try {
+            test.second();
+        } catch (const std::exception& error) {
+            ++failures;
+            std::cerr << "例外：" << error.what() << std::endl;
+        }
+        std::cout << (failures == before ? "[ OK ] " : "[FAIL] ") << test.first << std::endl;
+    }
+    return failures == 0 && executed > 0 ? 0 : 1;
+}

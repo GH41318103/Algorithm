@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"D:/Algorithm/build-vtune/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

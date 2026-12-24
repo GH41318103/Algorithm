@@ -1,27 +1,78 @@
 cmake_minimum_required(VERSION 3.16)
-project(ALGORITHMS LANGUAGES CXX)
+project(AlgorithmBenchmark LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+option(BENCHMARK_WITH_VTUNE_ITT "以 Intel ITT API 標記測試區段" OFF)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "建置類型" FORCE)
+endif()
+
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(benchmark
-    git/src/main.cpp
+# 演算法與測試框架；主程式與單元測試共用
+add_library(benchmark_core STATIC
+    # 1-3 線性結構
+    src/array_list.cpp
+    src/linked_list.cpp
+    src/unrolled_linked_list.cpp
+    # 4-6 搜尋結構
+    src/hash_table.cpp
+    src/red_black_tree.cpp
+    src/binary_search.cpp
+    # 7-8 排序
+    src/quick_sort.cpp
+    src/merge_sort.cpp
+    # 測試框架
+    src/memory_pool.cpp
+    src/data_generator.cpp
+    src/benchmark_case.cpp
+    src/test_runner.cpp
+    src/csv_writer.cpp
+    src/options.cpp
+    src/platform.cpp
+    src/energy_meter.cpp
+    src/vtune_marker.cpp
 )
+target_include_directories(benchmark_core PUBLIC head)
 
-option(BENCHMARK_WITH_VTUNE_ITT "Add Intel VTune ITT task annotations" OFF)
-set(
-    VTUNE_PROFILER_ROOT
-    "$ENV{VTUNE_PROFILER_2026_DIR}"
-    CACHE PATH "Intel VTune Profiler installation directory"
-)
+if(WIN32)
+    target_link_libraries(benchmark_core PUBLIC pdh)  # Energy Meter 計數器
+endif()
+if(MSVC)
+    target_compile_options(benchmark_core PUBLIC $<$<COMPILE_LANGUAGE:CXX>:/W4 /utf-8>)
+else()
+    target_compile_options(benchmark_core PUBLIC $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra>)
+endif()
+if(MINGW)
+    # 靜態連結執行階段，避免 PATH 中其他版本的 libstdc++ DLL 被誤載入
+    target_link_options(benchmark_core PUBLIC -static)
+endif()
 
 if(BENCHMARK_WITH_VTUNE_ITT)
-    if(NOT VTUNE_PROFILER_ROOT)
-        message(FATAL_ERROR "Set VTUNE_PROFILER_ROOT or VTUNE_PROFILER_2026_DIR to the VTune installation.")
+    set(VTUNE_DIR "$ENV{VTUNE_PROFILER_2026_DIR}" CACHE PATH "VTune 安裝目錄")
+    file(TO_CMAKE_PATH "${VTUNE_DIR}" VTUNE_ROOT)
+    set(ITT_SOURCE "${VTUNE_ROOT}/sdk/src/ittnotify/ittnotify_static.c")
+    if(NOT EXISTS "${ITT_SOURCE}")
+        message(FATAL_ERROR "找不到 ITT SDK：${ITT_SOURCE}\n請設定環境變數 VTUNE_PROFILER_2026_DIR 或 -DVTUNE_DIR=...")
     endif()
-
-    target_compile_definitions(benchmark PRIVATE BENCHMARK_WITH_VTUNE_ITT)
-    target_include_directories(benchmark PRIVATE "${VTUNE_PROFILER_ROOT}/sdk/include")
-    target_link_libraries(benchmark PRIVATE "${VTUNE_PROFILER_ROOT}/lib64/libittnotify.lib")
+    # 直接編譯 SDK 附的原始碼，MinGW 與 MSVC 皆適用
+    add_library(ittnotify STATIC "${ITT_SOURCE}")
+    target_include_directories(ittnotify SYSTEM PUBLIC
+        "${VTUNE_ROOT}/sdk/include" "${VTUNE_ROOT}/sdk/src/ittnotify")
+    target_link_libraries(ittnotify PUBLIC ${CMAKE_DL_LIBS})
+    target_compile_definitions(benchmark_core PRIVATE BENCHMARK_WITH_VTUNE_ITT)
+    target_link_libraries(benchmark_core PRIVATE ittnotify)
 endif()
+
+add_executable(benchmark src/main.cpp)
+target_link_libraries(benchmark PRIVATE benchmark_core)
+
+enable_testing()
+add_executable(unit_tests test/unit_tests.cpp)
+target_link_libraries(unit_tests PRIVATE benchmark_core)
+# 各組互相獨立，可用 ctest -j 平行執行
+foreach(group linear search sort memory_pool data_generator runner options)
+    add_test(NAME ${group} COMMAND unit_tests ${group})
+endforeach()

@@ -1,3 +1,6 @@
-D:/ALGORITHMS/build/CMakeFiles/benchmark.dir
-D:/ALGORITHMS/build/CMakeFiles/edit_cache.dir
-D:/ALGORITHMS/build/CMakeFiles/rebuild_cache.dir
+D:/Algorithm/build/CMakeFiles/benchmark_core.dir
+D:/Algorithm/build/CMakeFiles/benchmark.dir
+D:/Algorithm/build/CMakeFiles/unit_tests.dir
+D:/Algorithm/build/CMakeFiles/test.dir
+D:/Algorithm/build/CMakeFiles/edit_cache.dir
+D:/Algorithm/build/CMakeFiles/rebuild_cache.dir

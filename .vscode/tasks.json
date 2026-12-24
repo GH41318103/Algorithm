@@ -2,48 +2,41 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "type": "cppbuild",
-            "label": "C/C++: g++.exe Debug & Run",
-            "command": "g++.exe",
-            "args": [
-                "-fdiagnostics-color=always",
-                "-g",
-                "-std=c++20",
-                "-O2",
-                "-DBENCHMARK_WITH_VTUNE_ITT",
-                "-I${env:VTUNE_PROFILER_2026_DIR}/sdk/include",
-                "${workspaceFolder}/git/src/main.cpp",
-                "-o",
-                "git/bin/benchmark.exe",
-                "-L${env:VTUNE_PROFILER_2026_DIR}/lib64",
-                "-littnotify"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}"
-            },
-            "problemMatcher": [
-                "$gcc"
-            ],
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            }
+            "label": "建置",
+            "type": "shell",
+            "command": "cmake -S . -B build -G 'MinGW Makefiles' -DCMAKE_BUILD_TYPE=Release; if ($?) { cmake --build build -j 8 }",
+            "options": { "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] } },
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$gcc"
         },
         {
-            "type": "process",
-            "label": "Run benchmark",
-            "command": "${workspaceFolder}/git/bin/benchmark.exe",
-            "args": [
-                "--sizes",
-                "20000,30000,40000,50000,60000,70000,80000,90000,100000",
-                "--iterations",
-                "5"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}"
-            },
-            "dependsOn": "C/C++: g++.exe Debug & Run",
-            "dependsOrder": "sequence",
+            "label": "建置（VTune ITT）",
+            "detail": "需要環境變數 VTUNE_PROFILER_2026_DIR",
+            "type": "shell",
+            "command": "cmake -S . -B build-vtune -G 'MinGW Makefiles' -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBENCHMARK_WITH_VTUNE_ITT=ON; if ($?) { cmake --build build-vtune -j 8 }",
+            "options": { "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] } },
+            "group": "build",
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "單元測試",
+            "type": "shell",
+            "command": "ctest --test-dir build -j 7 --output-on-failure",
+            "dependsOn": "建置",
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "執行 benchmark",
+            "type": "shell",
+            "command": "./build/benchmark.exe",
+            "dependsOn": "建置",
+            "problemMatcher": []
+        },
+        {
+            "label": "繪製圖表",
+            "type": "shell",
+            "command": "python tools/plot_results.py",
             "problemMatcher": []
         }
     ]

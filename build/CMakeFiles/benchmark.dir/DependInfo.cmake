@@ -8,7 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "D:/ALGORITHMS/git/src/main.cpp" "CMakeFiles/benchmark.dir/git/src/main.cpp.obj" "gcc" "CMakeFiles/benchmark.dir/git/src/main.cpp.obj.d"
+  "D:/Algorithm/src/main.cpp" "CMakeFiles/benchmark.dir/src/main.cpp.obj" "gcc" "CMakeFiles/benchmark.dir/src/main.cpp.obj.d"
   )
 
 # Targets to which this target links which contain Fortran sources.

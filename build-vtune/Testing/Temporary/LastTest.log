@@ -1,0 +1,127 @@
+Start testing: Dec 24 21:06 台北標準時間
+----------------------------------------------------------
+1/7 Testing: linear
+1/7 Test: linear
+Command: "D:/Algorithm/build-vtune/unit_tests.exe" "linear"
+Directory: D:/Algorithm/build-vtune
+"linear" start time: Dec 24 21:06 台北標準時間
+Output:
+----------------------------------------------------------
+[ OK ] linear
+<end of output>
+Test time =   0.22 sec
+----------------------------------------------------------
+Test Passed.
+"linear" end time: Dec 24 21:06 台北標準時間
+"linear" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/7 Testing: memory_pool
+4/7 Test: memory_pool
+Command: "D:/Algorithm/build-vtune/unit_tests.exe" "memory_pool"
+Directory: D:/Algorithm/build-vtune
+"memory_pool" start time: Dec 24 21:06 台北標準時間
+Output:
+----------------------------------------------------------
+[ OK ] memory_pool
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"memory_pool" end time: Dec 24 21:06 台北標準時間
+"memory_pool" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/7 Testing: data_generator
+5/7 Test: data_generator
+Command: "D:/Algorithm/build-vtune/unit_tests.exe" "data_generator"
+Directory: D:/Algorithm/build-vtune
+"data_generator" start time: Dec 24 21:06 台北標準時間
+Output:
+----------------------------------------------------------
+[ OK ] data_generator
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"data_generator" end time: Dec 24 21:06 台北標準時間
+"data_generator" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/7 Testing: options
+7/7 Test: options
+Command: "D:/Algorithm/build-vtune/unit_tests.exe" "options"
+Directory: D:/Algorithm/build-vtune
+"options" start time: Dec 24 21:06 台北標準時間
+Output:
+----------------------------------------------------------
+[ OK ] options
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"options" end time: Dec 24 21:06 台北標準時間
+"options" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/7 Testing: sort
+3/7 Test: sort
+Command: "D:/Algorithm/build-vtune/unit_tests.exe" "sort"
+Directory: D:/Algorithm/build-vtune
+"sort" start time: Dec 24 21:06 台北標準時間
+Output:
+----------------------------------------------------------
+[ OK ] sort
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"sort" end time: Dec 24 21:06 台北標準時間
+"sort" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/7 Testing: runner
+6/7 Test: runner
+Command: "D:/Algorithm/build-vtune/unit_tests.exe" "runner"
+Directory: D:/Algorithm/build-vtune
+"runner" start time: Dec 24 21:06 台北標準時間
+Output:
+----------------------------------------------------------
+[1/12] size=1 random seed=42
+[2/12] size=1 random seed=100
+[3/12] size=1 nearly_sorted seed=42
+[4/12] size=1 nearly_sorted seed=100
+[5/12] size=1 highly_duplicate seed=42
+[6/12] size=1 highly_duplicate seed=100
+[7/12] size=500 random seed=42
+[8/12] size=500 random seed=100
+[9/12] size=500 nearly_sorted seed=42
+[10/12] size=500 nearly_sorted seed=100
+[11/12] size=500 highly_duplicate seed=42
+[12/12] size=500 highly_duplicate seed=100
+[ OK ] runner
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"runner" end time: Dec 24 21:06 台北標準時間
+"runner" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/7 Testing: search
+2/7 Test: search
+Command: "D:/Algorithm/build-vtune/unit_tests.exe" "search"
+Directory: D:/Algorithm/build-vtune
+"search" start time: Dec 24 21:06 台北標準時間
+Output:
+----------------------------------------------------------
+[ OK ] search
+<end of output>
+Test time =   0.19 sec
+----------------------------------------------------------
+Test Passed.
+"search" end time: Dec 24 21:06 台北標準時間
+"search" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 24 21:06 台北標準時間

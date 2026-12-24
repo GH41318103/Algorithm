@@ -1,0 +1,43 @@
+file(REMOVE_RECURSE
+  "CMakeFiles/benchmark_core.dir/src/array_list.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/array_list.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/binary_search.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/binary_search.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/hash_table.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/hash_table.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/linked_list.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/linked_list.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/merge_sort.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/merge_sort.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/options.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/options.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/platform.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/platform.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/quick_sort.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/quick_sort.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/red_black_tree.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/red_black_tree.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/test_runner.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/test_runner.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/unrolled_linked_list.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/unrolled_linked_list.cpp.obj.d"
+  "CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj.d"
+  "libbenchmark_core.a"
+  "libbenchmark_core.pdb"
+)
+
+# Per-language clean rules from dependency scanning.
+foreach(lang CXX)
+  include(CMakeFiles/benchmark_core.dir/cmake_clean_${lang}.cmake OPTIONAL)
+endforeach()

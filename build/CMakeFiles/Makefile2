@@ -53,20 +53,24 @@ RM = "C:\Program Files\CMake\bin\cmake.exe" -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = D:\ALGORITHMS
+CMAKE_SOURCE_DIR = D:\Algorithm
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = D:\ALGORITHMS\build
+CMAKE_BINARY_DIR = D:\Algorithm\build
 
 #=============================================================================
 # Directory level rules for the build root directory
 
 # The main recursive "all" target.
+all: CMakeFiles/benchmark_core.dir/all
 all: CMakeFiles/benchmark.dir/all
+all: CMakeFiles/unit_tests.dir/all
 .PHONY : all
 
 # The main recursive "codegen" target.
+codegen: CMakeFiles/benchmark_core.dir/codegen
 codegen: CMakeFiles/benchmark.dir/codegen
+codegen: CMakeFiles/unit_tests.dir/codegen
 .PHONY : codegen
 
 # The main recursive "preinstall" target.
@@ -74,24 +78,58 @@ preinstall:
 .PHONY : preinstall
 
 # The main recursive "clean" target.
+clean: CMakeFiles/benchmark_core.dir/clean
 clean: CMakeFiles/benchmark.dir/clean
+clean: CMakeFiles/unit_tests.dir/clean
 .PHONY : clean
+
+#=============================================================================
+# Target rules for target CMakeFiles/benchmark_core.dir
+
+# All Build rule for target.
+CMakeFiles/benchmark_core.dir/all:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 "Built target benchmark_core"
+.PHONY : CMakeFiles/benchmark_core.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/benchmark_core.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start D:\Algorithm\build\CMakeFiles 18
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 CMakeFiles/benchmark_core.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start D:\Algorithm\build\CMakeFiles 0
+.PHONY : CMakeFiles/benchmark_core.dir/rule
+
+# Convenience name for target.
+benchmark_core: CMakeFiles/benchmark_core.dir/rule
+.PHONY : benchmark_core
+
+# codegen rule for target.
+CMakeFiles/benchmark_core.dir/codegen:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/codegen
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 "Finished codegen for target benchmark_core"
+.PHONY : CMakeFiles/benchmark_core.dir/codegen
+
+# clean rule for target.
+CMakeFiles/benchmark_core.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/clean
+.PHONY : CMakeFiles/benchmark_core.dir/clean
 
 #=============================================================================
 # Target rules for target CMakeFiles/benchmark.dir
 
 # All Build rule for target.
-CMakeFiles/benchmark.dir/all:
+CMakeFiles/benchmark.dir/all: CMakeFiles/benchmark_core.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=D:\ALGORITHMS\build\CMakeFiles --progress-num=1,2 "Built target benchmark"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=1,2 "Built target benchmark"
 .PHONY : CMakeFiles/benchmark.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/benchmark.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start D:\ALGORITHMS\build\CMakeFiles 2
+	$(CMAKE_COMMAND) -E cmake_progress_start D:\Algorithm\build\CMakeFiles 20
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 CMakeFiles/benchmark.dir/all
-	$(CMAKE_COMMAND) -E cmake_progress_start D:\ALGORITHMS\build\CMakeFiles 0
+	$(CMAKE_COMMAND) -E cmake_progress_start D:\Algorithm\build\CMakeFiles 0
 .PHONY : CMakeFiles/benchmark.dir/rule
 
 # Convenience name for target.
@@ -101,13 +139,45 @@ benchmark: CMakeFiles/benchmark.dir/rule
 # codegen rule for target.
 CMakeFiles/benchmark.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=D:\ALGORITHMS\build\CMakeFiles --progress-num=1,2 "Finished codegen for target benchmark"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=1,2 "Finished codegen for target benchmark"
 .PHONY : CMakeFiles/benchmark.dir/codegen
 
 # clean rule for target.
 CMakeFiles/benchmark.dir/clean:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark.dir\build.make CMakeFiles/benchmark.dir/clean
 .PHONY : CMakeFiles/benchmark.dir/clean
+
+#=============================================================================
+# Target rules for target CMakeFiles/unit_tests.dir
+
+# All Build rule for target.
+CMakeFiles/unit_tests.dir/all: CMakeFiles/benchmark_core.dir/all
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\unit_tests.dir\build.make CMakeFiles/unit_tests.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\unit_tests.dir\build.make CMakeFiles/unit_tests.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=21,22 "Built target unit_tests"
+.PHONY : CMakeFiles/unit_tests.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/unit_tests.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start D:\Algorithm\build\CMakeFiles 20
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 CMakeFiles/unit_tests.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start D:\Algorithm\build\CMakeFiles 0
+.PHONY : CMakeFiles/unit_tests.dir/rule
+
+# Convenience name for target.
+unit_tests: CMakeFiles/unit_tests.dir/rule
+.PHONY : unit_tests
+
+# codegen rule for target.
+CMakeFiles/unit_tests.dir/codegen:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\unit_tests.dir\build.make CMakeFiles/unit_tests.dir/codegen
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=21,22 "Finished codegen for target unit_tests"
+.PHONY : CMakeFiles/unit_tests.dir/codegen
+
+# clean rule for target.
+CMakeFiles/unit_tests.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\unit_tests.dir\build.make CMakeFiles/unit_tests.dir/clean
+.PHONY : CMakeFiles/unit_tests.dir/clean
 
 #=============================================================================
 # Special targets to cleanup operation of make.
