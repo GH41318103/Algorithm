@@ -1,3 +1,9 @@
+<div align="right">
+
+**中文** | [English](<test data.en.md>)
+
+</div>
+
 # 8種資料結構與演算法大容量基準測試 (Benchmark) 實作指南
 
 > 文件導覽：[README（首頁）](README.md) · [評測報告](report.md) · [專題規格](operation.md) · **測試方法** · [亂數產生](random.md) · [檔案說明](FILES.md)

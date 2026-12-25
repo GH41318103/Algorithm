@@ -1,3 +1,9 @@
+<div align="right">
+
+**中文** | [English](FILES.en.md)
+
+</div>
+
 # 專案檔案說明
 
 > 文件導覽：[README（首頁）](README.md) · [評測報告](report.md) · [專題規格](operation.md) · [測試方法](<test data.md>) · [亂數產生](random.md) · **檔案說明**
@@ -28,6 +34,8 @@
 | `build/`、`build-vtune/` | 建置產物，由 CMake 產生，不納入版本控制 |
 
 ## 根目錄
+
+文件都有中英兩種版本，`*.en.md` 為同名中文檔案的英文版，修改時須一併更新。
 
 | 檔案 | 功能 |
 | :--- | :--- |
@@ -105,6 +113,7 @@
 | `tools/plot_results.py` | 將 `benchmark` 的 `*_summary.csv` 繪製成圖表，含 3D 圖 |
 | `tools/plot_selection.py` | 繪製自動選擇的驗證結果 |
 | `tools/plot_improvements.py` | 繪製改良版二分搜尋與動態工作負載的結果 |
+| `tools/plot_english.py` | 沿用上述腳本，繪製 `report.en.md` 使用的英文圖表 |
 | `tools/build_web.py` | 將數據與 `web/src/` 合併成 `web/index.html` |
 | `tools/vtune_memory.ps1` | 以 VTune 分析記憶體停頓與 CPU 管線損失，需系統管理員權限 |
 
@@ -181,6 +190,7 @@
 | `selector_evaluation.png` | `selector_evaluation.csv` |
 | `search_variants.png` | `search_variants_summary.csv` |
 | `dynamic_workload.png` | `dynamic_workload.csv` |
+| `en/` | 報告所用圖表的英文版，檔名與數據來源相同 |
 
 各資料夾中的圖檔名稱意義相同：
 

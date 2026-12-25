@@ -1,3 +1,9 @@
+<div align="right">
+
+**中文** | [English](report.en.md)
+
+</div>
+
 # 資料結構與演算法效能評測報告
 
 > 文件導覽：[README（首頁）](README.md) · **評測報告** · [專題規格](operation.md) · [測試方法](<test data.md>) · [亂數產生](random.md) · [檔案說明](FILES.md)

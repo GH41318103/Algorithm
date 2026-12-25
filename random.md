@@ -1,3 +1,9 @@
+<div align="right">
+
+**中文** | [English](random.en.md)
+
+</div>
+
 # 深入解析：C++ `#include <random>` 標準庫的現代隨機數工程
 
 > 文件導覽：[README（首頁）](README.md) · [評測報告](report.md) · [專題規格](operation.md) · [測試方法](<test data.md>) · **亂數產生** · [檔案說明](FILES.md)
