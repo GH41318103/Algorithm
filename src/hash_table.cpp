@@ -47,6 +47,32 @@ std::size_t HashTable::count(std::int64_t key) const {
     return 0;
 }
 
+bool HashTable::erase(std::int64_t key) {
+    for (Node** link = &buckets_[bucket_index(key)]; *link != nullptr; link = &(*link)->next) {
+        Node* node = *link;
+        if (node->key == key) {
+            if (--node->count == 0) {
+                *link = node->next;
+                pool_.deallocate(node);
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+std::uint64_t HashTable::sum_range(std::int64_t low, std::int64_t high) const {
+    std::uint64_t total = 0;
+    for (const Node* node : buckets_) {
+        for (; node != nullptr; node = node->next) {
+            if (low <= node->key && node->key <= high) {
+                total += static_cast<std::uint64_t>(node->key) * node->count;
+            }
+        }
+    }
+    return total;
+}
+
 void HashTable::rehash(std::size_t new_bucket_count) {
     std::vector<Node*> old_buckets(new_bucket_count, nullptr);
     old_buckets.swap(buckets_);

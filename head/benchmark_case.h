@@ -50,7 +50,9 @@ struct CaseInfo {
     std::string variant;    // 影響結果的設定，例如 pivot=first；無則為空字串
     // dataset 必須比建立出來的 case 活得更久。
     std::function<std::unique_ptr<BenchmarkCase>(const Dataset&)> create;
+    // 對照組與改良版：只在 --algo 指定時執行，不影響 8 種演算法的預設評測。
+    bool optional = false;
 };
 
-// 8 種演算法的登錄表。新增演算法時只需在 benchmark_case.cpp 加入一筆。
+// 8 種演算法與對照組的登錄表。新增演算法時只需在 benchmark_case.cpp 加入一筆。
 std::vector<CaseInfo> make_all_cases(const CaseConfig& config);

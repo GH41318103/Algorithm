@@ -14,8 +14,12 @@ public:
 
     void clear();  // 清空並恢復初始桶數，讓每次建表都包含完整的擴容過程
     void insert(std::int64_t key);
+    bool erase(std::int64_t key);  // 移除一個；鍵不存在則回傳 false
     std::size_t count(std::int64_t key) const;  // 鍵的出現次數；不存在則為 0
     bool contains(std::int64_t key) const { return count(key) != 0; }
+    // 範圍 [low, high] 內所有鍵的總和（重複鍵重複計算，溢位時以 2^64 取餘）。
+    // 雜湊表不保存順序，必須掃描全部節點。
+    std::uint64_t sum_range(std::int64_t low, std::int64_t high) const;
 
     std::size_t unique_size() const { return pool_.used_slots(); }
     std::size_t bucket_count() const { return buckets_.size(); }

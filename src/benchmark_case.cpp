@@ -6,10 +6,13 @@
 
 #include "array_list.h"
 #include "binary_search.h"
+#include "branchless_search.h"
+#include "eytzinger_search.h"
 #include "hash_table.h"
 #include "linked_list.h"
 #include "merge_sort.h"
 #include "red_black_tree.h"
+#include "std_baseline.h"
 #include "unrolled_linked_list.h"
 
 namespace {
@@ -63,12 +66,13 @@ private:
     std::uint64_t result_ = 0;
 };
 
-// 以逐筆插入建立的搜尋結構：雜湊表、紅黑樹。
+// 以逐筆插入建立的搜尋結構：雜湊表、紅黑樹與對應的標準容器。
 template <typename Index>
 class IndexCase : public BenchmarkCase {
 public:
-    IndexCase(const Dataset& dataset, NodeLayout layout)
-        : dataset_(dataset), index_(dataset.values.size(), layout) {}
+    template <typename Placement>  // NodeLayout 或 NodeSource
+    IndexCase(const Dataset& dataset, Placement placement)
+        : dataset_(dataset), index_(dataset.values.size(), placement) {}
 
     std::vector<std::string> operations() const override { return {"build", "search"}; }
 
@@ -98,7 +102,8 @@ private:
     std::uint64_t result_ = 0;
 };
 
-// 二分搜尋：build 為複製並排序整個陣列。
+// 二分搜尋與其改良版：build 為複製並排序整個陣列。
+template <typename SearchArray>
 class BinarySearchCase : public BenchmarkCase {
 public:
     explicit BinarySearchCase(const Dataset& dataset)
@@ -121,7 +126,7 @@ public:
 
 private:
     const Dataset& dataset_;
-    SortedArray array_;
+    SearchArray array_;
     std::uint64_t result_ = 0;
 };
 
@@ -193,7 +198,7 @@ std::vector<CaseInfo> make_all_cases(const CaseConfig& config) {
         {"Search", "RedBlackTree", layout_variant,
          [=](const Dataset& d) { return std::make_unique<IndexCase<RedBlackTree>>(d, layout); }},
         {"Search", "BinarySearch", "",
-         [](const Dataset& d) { return std::make_unique<BinarySearchCase>(d); }},
+         [](const Dataset& d) { return std::make_unique<BinarySearchCase<SortedArray>>(d); }},
         {"Sort", "QuickSort", pivot_variant,
          [=](const Dataset& d) {
              return std::make_unique<SortCase>(
@@ -212,5 +217,53 @@ std::vector<CaseInfo> make_all_cases(const CaseConfig& config) {
                  },
                  d.values.size(), 0);
          }},
+
+        // 以下為對照組與改良版
+        {"Search", "BranchlessSearch", "",
+         [](const Dataset& d) { return std::make_unique<BinarySearchCase<BranchlessArray>>(d); },
+         true},
+        {"Search", "EytzingerSearch", "",
+         [](const Dataset& d) { return std::make_unique<BinarySearchCase<EytzingerArray>>(d); },
+         true},
+        {"Search", "StdLowerBound", "",
+         [](const Dataset& d) { return std::make_unique<BinarySearchCase<StdSortedArray>>(d); },
+         true},
+        {"Search", "StdUnorderedMap", "nodes=heap",
+         [](const Dataset& d) {
+             return std::make_unique<IndexCase<StdUnorderedMap>>(d, NodeSource::Heap);
+         },
+         true},
+        {"Search", "StdUnorderedMapPool", "nodes=pool",
+         [](const Dataset& d) {
+             return std::make_unique<IndexCase<StdUnorderedMap>>(d, NodeSource::Pool);
+         },
+         true},
+        {"Search", "StdMap", "nodes=heap",
+         [](const Dataset& d) { return std::make_unique<IndexCase<StdMap>>(d, NodeSource::Heap); },
+         true},
+        {"Search", "StdMapPool", "nodes=pool",
+         [](const Dataset& d) { return std::make_unique<IndexCase<StdMap>>(d, NodeSource::Pool); },
+         true},
+        {"Sort", "StdSort", "",
+         [](const Dataset& d) {
+             return std::make_unique<SortCase>(
+                 d,
+                 [](std::vector<std::int64_t>& data, std::vector<std::int64_t>&) {
+                     std::sort(data.begin(), data.end());
+                 },
+                 0, 0);
+         },
+         true},
+        // std::stable_sort 自行配置約 N/2 個元素的暫存空間，時間包含這次配置。
+        {"Sort", "StdStableSort", "",
+         [](const Dataset& d) {
+             return std::make_unique<SortCase>(
+                 d,
+                 [](std::vector<std::int64_t>& data, std::vector<std::int64_t>&) {
+                     std::stable_sort(data.begin(), data.end());
+                 },
+                 0, (d.values.size() + 1) / 2 * sizeof(std::int64_t));
+         },
+         true},
     };
 }

@@ -91,8 +91,9 @@ double trimmed_median(std::vector<double> samples) {
 TestRunner::TestRunner(RunnerConfig config) : config_(std::move(config)) {
     for (CaseInfo& info : make_all_cases(config_.cases)) {
         const auto& wanted = config_.structures;
-        if (wanted.empty() ||
-            std::find(wanted.begin(), wanted.end(), info.structure) != wanted.end()) {
+        if (wanted.empty() ? !info.optional
+                           : std::find(wanted.begin(), wanted.end(), info.structure) !=
+                                 wanted.end()) {
             cases_.push_back(std::move(info));
         }
     }

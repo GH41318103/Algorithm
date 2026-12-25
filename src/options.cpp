@@ -214,7 +214,10 @@ std::string help_text() {
   --seeds 42,100           隨機種子（預設 42,100,777,2026,99999）
   --dist LIST              random,nearly_sorted,highly_duplicate（預設全部）
   --algo LIST              Array,LinkedList,UnrolledLinkedList,HashTable,
-                           RedBlackTree,BinarySearch,QuickSort,MergeSort（預設全部）
+                           RedBlackTree,BinarySearch,QuickSort,MergeSort（預設以上全部）
+                           改良版：BranchlessSearch,EytzingerSearch
+                           標準函式庫：StdSort,StdStableSort,StdLowerBound,StdMap,
+                           StdMapPool,StdUnorderedMap,StdUnorderedMapPool
 
 計時
   --iterations N           每個種子的計時次數（預設 10）

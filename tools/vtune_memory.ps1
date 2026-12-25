@@ -1,13 +1,14 @@
 ﻿# 以 VTune Memory Access 比較不同資料量下的記憶體停頓，驗證「資料超出快取後變慢」。
-# 必須在系統管理員 PowerShell 執行，約 6 分鐘；期間請接上電源並關閉其他程式。
+# 必須在系統管理員 PowerShell 執行，約 9 分鐘；期間請接上電源並關閉其他程式。
 #   powershell -ExecutionPolicy Bypass -File tools\vtune_memory.ps1
 # 結果輸出到 dowlond\vtune\cache_<演算法>_<資料量>.tsv；
-# 二分搜尋另以 Microarchitecture Exploration 分析，輸出 uarch_BinarySearch_<資料量>.tsv。
+# 二分搜尋與兩種改良版另以 Microarchitecture Exploration 分析，輸出 uarch_<演算法>_<資料量>.tsv。
 # 指定 -Sizes 時請在 PowerShell 內直接執行腳本，因為 powershell -File 不會解析陣列。
 param(
     # hotspots 不需要管理員權限，但沒有記憶體指標，只用來檢查流程
     [ValidateSet('memory-access', 'hotspots')][string]$Analysis = 'memory-access',
     [int[]]$Sizes = @(100000, 1000000, 2000000, 5000000),
+    [switch]$SearchOnly,  # 只比較二分搜尋與改良版
     [string]$OutputDir
 )
 
@@ -33,15 +34,21 @@ $iterations = @{
     Array        = @{ 100000 = 5000; 1000000 = 4000; 2000000 = 3000; 5000000 = 700 }
     BinarySearch = @{ 100000 = 100; 1000000 = 80; 2000000 = 70; 5000000 = 50 }
     RedBlackTree = @{ 100000 = 60; 1000000 = 25; 2000000 = 20; 5000000 = 14 }
+    BranchlessSearch = @{ 100000 = 250; 1000000 = 150; 2000000 = 100; 5000000 = 70 }
+    EytzingerSearch = @{ 100000 = 300; 1000000 = 200; 2000000 = 150; 5000000 = 100 }
 }
 
 # 二分搜尋的停頓多半歸在分支預測錯誤，只看 Memory Bound 會誤判，因此加測整體的管線分布。
 $jobs = @()
-foreach ($algorithm in 'Array', 'BinarySearch', 'RedBlackTree') {
-    $jobs += @{ Prefix = 'cache'; Algorithm = $algorithm; Analysis = $Analysis }
+if (-not $SearchOnly) {
+    foreach ($algorithm in 'Array', 'BinarySearch', 'RedBlackTree') {
+        $jobs += @{ Prefix = 'cache'; Algorithm = $algorithm; Analysis = $Analysis }
+    }
 }
 if ($Analysis -eq 'memory-access') {
-    $jobs += @{ Prefix = 'uarch'; Algorithm = 'BinarySearch'; Analysis = 'uarch-exploration' }
+    foreach ($algorithm in 'BinarySearch', 'BranchlessSearch', 'EytzingerSearch') {
+        $jobs += @{ Prefix = 'uarch'; Algorithm = $algorithm; Analysis = 'uarch-exploration' }
+    }
 }
 
 New-Item -ItemType Directory -Force $OutputDir, $work | Out-Null
@@ -86,7 +93,7 @@ for ($i = 0; $i -lt $runs.Count; $i += 4) {
         $item.Process.WaitForExit()
         $report = Join-Path $work "$($item.Name).tsv"
         # 報表必須包含演算法的區段，否則視為失敗
-        if (Select-String -Path $report -Pattern '^(Array|BinarySearch|RedBlackTree)/' -Quiet) {
+        if (Select-String -Path $report -Pattern '^(Array|RedBlackTree|\w+Search)/' -Quiet) {
             Copy-Item $report $OutputDir -Force
         } else {
             Write-Host "報表不完整：$report"

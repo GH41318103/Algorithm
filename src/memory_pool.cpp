@@ -38,7 +38,22 @@ MemoryPool::~MemoryPool() {
     ::operator delete(memory_, std::align_val_t{kAlignment});
 }
 
+void MemoryPool::deallocate(void* slot) {
+    if (slot_size_ < sizeof(void*)) {
+        throw std::logic_error("MemoryPool: 槽位太小，無法個別歸還");
+    }
+    std::memcpy(slot, &free_list_, sizeof(void*));
+    free_list_ = slot;
+    ++freed_;
+}
+
 void* MemoryPool::allocate() {
+    if (free_list_ != nullptr) {
+        void* slot = free_list_;
+        std::memcpy(&free_list_, slot, sizeof(void*));
+        --freed_;
+        return slot;
+    }
     if (used_ == slot_count_) {
         throw std::bad_alloc();
     }

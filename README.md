@@ -37,22 +37,30 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 | 7. 快速排序 | `quick_sort` |
 | 8. 合併排序 | `merge_sort` |
 
+| 改良版與對照組 | 檔案（.h / .cpp） |
+| :--- | :--- |
+| 無分支二分搜尋 | `branchless_search` |
+| Eytzinger 排列 | `eytzinger_search` |
+| 標準函式庫 | `std_baseline` |
+
 | 自動選擇 | 職責 |
 | :--- | :--- |
 | `algorithm_selector` | 抽樣判斷資料特徵，依校準數據選擇演算法 |
 | `auto_select`（只有 .cpp） | 校準與驗證用的獨立程式 |
+| `dynamic_workload` | 持續更新的工作負載：產生、計時與自動選擇 |
+| `dynamic_benchmark`（只有 .cpp） | 持續更新的評測、校準與驗證程式 |
 
 | 測試框架 | 職責 |
 | :--- | :--- |
 | `memory_pool` | 節點用的預先配置記憶體池，64 位元組對齊 |
 | `data_generator` | 以 `mt19937_64` 產生三種分布的資料與查詢鍵 |
-| `benchmark_case` | 將 8 種演算法包裝成共同介面，並集中登錄 |
+| `benchmark_case` | 將各演算法與對照組包裝成共同介面，並集中登錄 |
 | `test_runner` | 暖機、重複計時、統計與結果比對 |
 | `csv_writer`、`options` | CSV 輸出、命令列參數 |
 | `energy_meter` | 選用的 CPU 能量量測 |
 | `platform`、`vtune_marker` | 計時器、P-Core 固定、UTF-8 主控台；ITT 標記 |
 
-新增演算法：建立 `.h`/`.cpp`，在 `src/benchmark_case.cpp` 的 `make_all_cases()` 加一筆，並將 `.cpp` 加入 `CMakeLists.txt`。若要出現在圖表中，再加入 `tools/plot_results.py` 的名稱表。
+新增演算法：建立 `.h`/`.cpp`，在 `src/benchmark_case.cpp` 的 `make_all_cases()` 加一筆（最後設為 `true` 即為選用，不列入預設評測），並將 `.cpp` 加入 `CMakeLists.txt`。若要出現在圖表中，再加入 `tools/plot_results.py` 的名稱表。
 
 ## 量測內容
 
@@ -84,6 +92,26 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 ```
 
 完整參數見 `.\build\benchmark.exe --help`。
+
+## 對照組與持續更新的工作負載
+
+改良版二分搜尋與標準函式庫對照組預設不執行，需以 `--algo` 指定：
+
+```powershell
+# 與標準函式庫比較；名稱結尾的 Pool 代表使用與自製結構相同的記憶體池
+.\build\benchmark.exe --algo QuickSort,StdSort,HashTable,StdUnorderedMap,StdUnorderedMapPool --sizes 1000000 --output dowlond\my_baseline.csv
+
+# 二分搜尋與兩種改良版
+.\build\benchmark.exe --algo BinarySearch,BranchlessSearch,EytzingerSearch --dist random --sizes 100000,1000000 --output dowlond\my_search.csv
+
+# 查詢、插入、刪除與範圍查詢混合；會覆寫 dowlond\dynamic_*.csv
+.\build\dynamic_benchmark.exe run          # 約 5 分鐘
+.\build\dynamic_benchmark.exe calibrate    # 約 2 分鐘
+.\build\dynamic_benchmark.exe evaluate     # 約 3 分鐘
+python tools\plot_improvements.py          # 繪製報告 4.4 與 5.3 節的圖
+```
+
+`plot_results.py` 只支援 8 種演算法，不能用來繪製這些結果。
 
 ## CPU 能量
 
@@ -146,7 +174,7 @@ cmake --build build-vtune -j 8
 
 `RelWithDebInfo` 保留函式名稱。區段分兩層：`Search/HashTable [random, size=300000, seed=42]` 與其中的 `HashTable/build`。
 
-要比較不同資料量下的記憶體停頓（報告 5.2 節），請在系統管理員 PowerShell 執行以下指令，約需 6 分鐘，結果輸出到 `dowlond\vtune\`：
+要比較不同資料量下的記憶體停頓（報告 5.2、5.3 節），請在系統管理員 PowerShell 執行以下指令，約需 9 分鐘，結果輸出到 `dowlond\vtune\`：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\vtune_memory.ps1

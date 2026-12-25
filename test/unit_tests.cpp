@@ -8,6 +8,8 @@
 #include <limits>
 #include <map>
 #include <new>
+#include <random>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -16,7 +18,10 @@
 #include "algorithm_selector.h"
 #include "array_list.h"
 #include "binary_search.h"
+#include "branchless_search.h"
 #include "data_generator.h"
+#include "dynamic_workload.h"
+#include "eytzinger_search.h"
 #include "hash_table.h"
 #include "linked_list.h"
 #include "memory_pool.h"
@@ -25,6 +30,7 @@
 #include "platform.h"
 #include "quick_sort.h"
 #include "red_black_tree.h"
+#include "std_baseline.h"
 #include "test_runner.h"
 #include "unrolled_linked_list.h"
 
@@ -68,6 +74,16 @@ std::vector<Values> make_inputs() {
         inputs.push_back(generate_dataset(distribution, 20000, 42, 0, 0, {}).values);
     }
     return inputs;
+}
+
+// 動作是否因參數不合法而被拒絕。
+bool rejected(const std::function<void()>& action) {
+    try {
+        action();
+    } catch (const std::invalid_argument&) {
+        return true;
+    }
+    return false;
 }
 
 template <typename List>
@@ -131,7 +147,53 @@ void test_linear_structures() {
     }
 }
 
+template <typename Array>
+void check_search_array(const Values& input) {
+    Array array(input.size());
+    for (int round = 0; round < 2; ++round) {
+        array.build(input);
+        CHECK(array.size() == input.size());
+        Values sorted = input;
+        std::sort(sorted.begin(), sorted.end());
+        bool all_match = true;
+        for (std::int64_t value : input) {
+            for (std::int64_t key : {value, value ^ 1}) {
+                all_match = all_match && array.contains(key) ==
+                                             std::binary_search(sorted.begin(), sorted.end(), key);
+            }
+        }
+        for (std::int64_t key : {std::numeric_limits<std::int64_t>::min(), std::int64_t{0},
+                                 std::numeric_limits<std::int64_t>::max()}) {
+            all_match = all_match && array.contains(key) ==
+                                         std::binary_search(sorted.begin(), sorted.end(), key);
+        }
+        CHECK(all_match);
+    }
+}
+
 void test_search_structures() {
+    // 每一種長度都測，涵蓋 Eytzinger 樹最底層未填滿的所有情況。
+    for (std::int64_t size = 0; size <= 130; ++size) {
+        Values input;
+        for (std::int64_t i = 0; i < size; ++i) {
+            input.push_back((i * 37 % size) * 2);
+        }
+        check_search_array<SortedArray>(input);
+        check_search_array<BranchlessArray>(input);
+        check_search_array<EytzingerArray>(input);
+        check_search_array<StdSortedArray>(input);
+    }
+    for (const Values& input : make_inputs()) {
+        check_search_array<BranchlessArray>(input);
+        check_search_array<EytzingerArray>(input);
+        check_search_array<StdSortedArray>(input);
+        for (NodeSource source : {NodeSource::Heap, NodeSource::Pool}) {
+            StdMap map(input.size(), source);
+            check_index(map, input);
+            StdUnorderedMap unordered(input.size(), source);
+            check_index(unordered, input);
+        }
+    }
     for (const Values& input : make_inputs()) {
         for (NodeLayout layout : {NodeLayout::Sequential, NodeLayout::Scattered}) {
             HashTable table(input.size(), layout);
@@ -414,14 +476,6 @@ void test_selector() {
                    400.0) < 1e-4);
     std::filesystem::remove(path);
 
-    const auto rejected = [](const std::function<void()>& action) {
-        try {
-            action();
-        } catch (const std::invalid_argument&) {
-            return true;
-        }
-        return false;
-    };
     std::vector<CalibrationPoint> broken = make_calibration(20.0);
     broken.erase(broken.begin());  // 2 x 2 格點缺一角
     CHECK(rejected([&] { CostModel incomplete(broken); }));
@@ -430,6 +484,143 @@ void test_selector() {
     CHECK(rejected([&] {
         CostModel(make_calibration(0.0)).choose_index(messy, 1.0, Objective::Energy);
     }));
+}
+
+// 隨機插入、刪除與範圍查詢，逐步與 std::multiset 比對。
+template <typename Index, typename Verify>
+void check_dynamic(Index& index, std::int64_t key_limit, std::uint64_t seed, Verify verify) {
+    std::mt19937_64 engine(seed);
+    std::uniform_int_distribution<std::int64_t> key(-key_limit, key_limit);
+    std::multiset<std::int64_t> expected;
+    bool all_match = true;
+    for (int step = 0; step < 6000; ++step) {
+        // 先以插入為主，後半以刪除為主，確保也會走到刪空的情況。
+        const bool insert = engine() % 10 < (step < 3000 ? 7u : 2u);
+        const std::int64_t value = key(engine);
+        if (insert) {
+            index.insert(value);
+            expected.insert(value);
+        } else {
+            const auto found = expected.find(value);
+            all_match = all_match && index.erase(value) == (found != expected.end());
+            if (found != expected.end()) {
+                expected.erase(found);
+            }
+        }
+        all_match = all_match && index.contains(value) == (expected.count(value) != 0);
+        if (step % 20 == 0) {
+            const std::int64_t other = key(engine);
+            const std::int64_t low = std::min(value, other);
+            const std::int64_t high = std::max(value, other);
+            std::uint64_t total = 0;
+            for (auto it = expected.lower_bound(low); it != expected.upper_bound(high); ++it) {
+                total += static_cast<std::uint64_t>(*it);
+            }
+            all_match = all_match && index.sum_range(low, high) == total;
+            all_match = all_match && verify(expected);
+        }
+    }
+    while (!expected.empty()) {
+        all_match = all_match && index.erase(*expected.begin());
+        expected.erase(expected.begin());
+        all_match = all_match && verify(expected);
+    }
+    CHECK(all_match);
+    CHECK(!index.erase(0));
+    CHECK(index.sum_range(-key_limit, key_limit) == 0);
+}
+
+void test_dynamic() {
+    const auto unique = [](const std::multiset<std::int64_t>& values) {
+        return std::set<std::int64_t>(values.begin(), values.end()).size();
+    };
+    for (std::int64_t limit : {3, 50, 1000}) {
+        for (std::uint64_t seed : {1, 2, 3}) {
+            for (NodeLayout layout : {NodeLayout::Sequential, NodeLayout::Scattered}) {
+                RedBlackTree tree(6000, layout);
+                check_dynamic(tree, limit, seed, [&](const auto& expected) {
+                    return tree.is_valid() && tree.unique_size() == unique(expected);
+                });
+                HashTable table(6000, layout);
+                check_dynamic(table, limit, seed, [&](const auto& expected) {
+                    return table.unique_size() == unique(expected);
+                });
+            }
+            SortedArray array(6000);
+            check_dynamic(array, limit, seed,
+                          [&](const auto& expected) { return array.size() == expected.size(); });
+            for (NodeSource source : {NodeSource::Heap, NodeSource::Pool}) {
+                StdMap map(6000, source);
+                check_dynamic(map, limit, seed, [&](const auto& expected) {
+                    return map.unique_size() == unique(expected);
+                });
+                StdUnorderedMap unordered(6000, source);
+                check_dynamic(unordered, limit, seed, [&](const auto& expected) {
+                    return unordered.unique_size() == unique(expected);
+                });
+            }
+        }
+    }
+
+    // 歸還的槽位會被重複使用，不會耗盡。
+    MemoryPool pool(16, 2);
+    void* first = pool.allocate();
+    pool.allocate();
+    pool.deallocate(first);
+    CHECK(pool.used_slots() == 1);
+    CHECK(pool.allocate() == first);
+
+    // 工作負載可重現、比例正確，且各結構得到相同結果。
+    const DynamicWorkload workload = generate_workload(2000, 5, {0.5, 0.4, 0.1}, 4000);
+    const DynamicWorkload again = generate_workload(2000, 5, {0.5, 0.4, 0.1}, 4000);
+    CHECK(workload.initial == again.initial);
+    std::map<WorkloadOperation::Kind, int> kinds;
+    for (const WorkloadOperation& operation : workload.operations) {
+        ++kinds[operation.kind];
+    }
+    CHECK(kinds[WorkloadOperation::Kind::Lookup] == 2000);
+    CHECK(kinds[WorkloadOperation::Kind::Range] == 400);
+    CHECK(std::abs(kinds[WorkloadOperation::Kind::Insert] -
+                   kinds[WorkloadOperation::Kind::Erase]) <= 1);
+    const std::uint64_t digest = measure_dynamic("HashTable", workload, 2).digest;
+    for (const std::string& structure : dynamic_structures()) {
+        const DynamicResult result = measure_dynamic(structure, workload, 1);
+        CHECK(result.digest == digest);
+        CHECK(result.ns_per_operation > 0.0);
+    }
+    CHECK(rejected([] { generate_workload(10, 1, {0.5, 0.4, 0.0}, 10); }));
+    CHECK(rejected([] { generate_workload(10, 1, {1.1, -0.1, 0.0}, 10); }));
+    CHECK(rejected([] { generate_workload(0, 1, {1.0, 0.0, 0.0}, 10); }));
+    CHECK(rejected([&] { measure_dynamic("Unknown", workload, 1); }));
+
+    // 成本模型：雜湊表單點操作最快但範圍查詢隨 N 增加；排序陣列更新隨 N 增加。
+    std::vector<DynamicCostPoint> points;
+    for (std::size_t size : {1000, 100000}) {
+        const double n = static_cast<double>(size);
+        points.push_back({"HashTable", "lookup", size, 10.0});
+        points.push_back({"HashTable", "update", size, 20.0});
+        points.push_back({"HashTable", "range", size, n});
+        points.push_back({"RedBlackTree", "lookup", size, 100.0});
+        points.push_back({"RedBlackTree", "update", size, 200.0});
+        points.push_back({"RedBlackTree", "range", size, 1000.0});
+        points.push_back({"SortedArray", "lookup", size, 50.0});
+        points.push_back({"SortedArray", "update", size, n / 10.0});
+        points.push_back({"SortedArray", "range", size, 100.0});
+    }
+    const DynamicCostModel model(points);
+    CHECK(model.choose(100000, {0.5, 0.5, 0.0}) == "HashTable");
+    CHECK(model.choose(100000, {0.5, 0.4, 0.1}) == "RedBlackTree");
+    CHECK(model.choose(100000, {0.9, 0.0, 0.1}) == "SortedArray");
+    CHECK(std::abs(model.estimate("HashTable", 10000, {0.0, 0.0, 1.0}) - 10000.0) < 1.0);
+    CHECK(std::abs(model.estimate("HashTable", 1000000, {0.0, 0.0, 1.0}) - 1000000.0) < 100.0);
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "dynamic_calibration_test.csv";
+    model.save(path);
+    CHECK(std::abs(DynamicCostModel::load(path).estimate("SortedArray", 5000, {0.2, 0.6, 0.2}) -
+                   model.estimate("SortedArray", 5000, {0.2, 0.6, 0.2})) < 1e-3);
+    std::filesystem::remove(path);
+    points.pop_back();
+    CHECK(rejected([&] { DynamicCostModel incomplete(points); }));
 }
 
 }  // namespace
@@ -446,6 +637,7 @@ int main(int argc, char* argv[]) {
         {"runner", test_runner_and_statistics},
         {"options", test_options},
         {"selector", test_selector},
+        {"dynamic", test_dynamic},
     };
     const std::string selected = argc > 1 ? argv[1] : "";
     std::size_t executed = 0;
