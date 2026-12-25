@@ -15,7 +15,7 @@ This document describes the purpose of every file in the project.
 | To learn about | File |
 | :--- | :--- |
 | Benchmark results and conclusions | [report.en.md](report.en.md); a Word version in Chinese is [report.docx](report.docx) |
-| Interactive charts | [web/index.html](web/index.html), opened in a browser (in Chinese) |
+| Interactive charts | [web/index.html](web/index.html), opened in a browser |
 | Building and running | [README.en.md](README.en.md) |
 | The implementation of an algorithm | The matching `.h` in `head/` and `.cpp` in `src/` |
 | Raw data | `dowlond/` |

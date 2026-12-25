@@ -181,7 +181,7 @@ index.contains(key);
 
 ## 互動展示網頁
 
-直接以瀏覽器開啟 `web/index.html`，不需要安裝或網路。網頁顯示的是預先量測的結果，不會重新計時。
+直接以瀏覽器開啟 `web/index.html`，不需要安裝或網路。右上角可切換中文與英文，網址加上 `?lang=en` 則直接以英文開啟。網頁顯示的是預先量測的結果，不會重新計時。
 
 重新量測後，執行以下指令更新網頁：
 
@@ -190,6 +190,8 @@ python tools\build_web.py
 ```
 
 原始檔在 `web/src/`（`page.html`、`style.css`、`app.js`）；`web/index.html` 由腳本產生，請勿直接修改。`app.js` 的成本估計與 `algorithm_selector.cpp`、`dynamic_workload.cpp` 相同，修改公式時兩邊要一起改。
+
+網頁文字為中英成對撰寫：`app.js` 寫成 `t("中文", "English")`，`page.html` 的英文寫在 `data-en`。修改時兩種語言都要更新。
 
 ## 解讀結果時請注意
 

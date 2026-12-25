@@ -3,37 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>資料結構與演算法效能評測</title>
+<title data-en="Data Structure and Algorithm Benchmarks">資料結構與演算法效能評測</title>
 <style>/*{{STYLE}}*/</style>
 </head>
 <body>
 <div class="bar-top">
   <div class="wrap">
-    <a class="brand" href="#top">資料結構與演算法效能評測</a>
-    <nav aria-label="章節">
-      <a href="#growth">成長曲線</a>
-      <a href="#selector">自動選擇</a>
-      <a href="#binary">二分搜尋改良</a>
-      <a href="#dynamic">動態工作負載</a>
+    <a class="brand" href="#top" data-en="Data Structure and Algorithm Benchmarks">資料結構與演算法效能評測</a>
+    <nav aria-label="章節" data-en-label="Sections">
+      <a href="#growth" data-en="Growth curves">成長曲線</a>
+      <a href="#selector" data-en="Automatic selection">自動選擇</a>
+      <a href="#binary" data-en="Binary search">二分搜尋改良</a>
+      <a href="#dynamic" data-en="Dynamic workloads">動態工作負載</a>
     </nav>
+    <div class="language" role="group" aria-label="Language / 語言">
+      <button type="button" data-language="zh" lang="zh-Hant">中文</button>
+      <button type="button" data-language="en" lang="en">English</button>
+    </div>
   </div>
 </div>
 
 <header id="top">
   <div class="wrap">
-    <h1>資料結構與演算法效能評測</h1>
-    <p class="lede">以 C++17 實作 8 種資料結構與演算法，量測執行時間與能量，以 VTune 分析效能瓶頸，並據此改良實作與建立自動選擇模型。</p>
+    <h1 data-en="Data Structure and Algorithm Benchmarks">資料結構與演算法效能評測</h1>
+    <p class="lede" data-en="Eight data structures and algorithms implemented in C++17, with measured execution time and energy. VTune was used to find the bottlenecks, which led to improved implementations and an automatic selection model.">以 C++17 實作 8 種資料結構與演算法，量測執行時間與能量，以 VTune 分析效能瓶頸，並據此改良實作與建立自動選擇模型。</p>
     <dl class="setup">
-      <div><dt>處理器</dt><dd>Intel Core i7-12700H，單一 P-Core</dd></div>
-      <div><dt>編譯器</dt><dd>GCC 13.2，Release 組態</dd></div>
-      <div><dt>資料量</dt><dd>1,000 至 500 萬筆</dd></div>
-      <div><dt>重複量測</dt><dd>5 個隨機種子</dd></div>
+      <div><dt data-en="Processor">處理器</dt><dd data-en="Intel Core i7-12700H, one P-core">Intel Core i7-12700H，單一 P-Core</dd></div>
+      <div><dt data-en="Compiler">編譯器</dt><dd data-en="GCC 13.2, Release build">GCC 13.2，Release 組態</dd></div>
+      <div><dt data-en="Data size">資料量</dt><dd data-en="1,000 to 5 million items">1,000 至 500 萬筆</dd></div>
+      <div><dt data-en="Repetition">重複量測</dt><dd data-en="5 random seeds">5 個隨機種子</dd></div>
     </dl>
-    <h2 class="results-title">主要結果</h2>
+    <h2 class="results-title" data-en="Main results">主要結果</h2>
     <ul class="results">
-      <li><strong id="result-layout"></strong><span>同為 O(N) 的走訪，節點散落的鏈結串列相對陣列的時間（100 萬筆）</span></li>
-      <li><strong id="result-search"></strong><span>改良後二分搜尋的加速倍率（500 萬筆）</span></li>
-      <li><strong id="result-dynamic"></strong><span>更新兼範圍查詢時，雜湊表相對紅黑樹的時間（100 萬筆）</span></li>
+      <li><strong id="result-layout"></strong><span data-en="Traversal time of a linked list with scattered nodes relative to an array, both O(N) (1 million items)">同為 O(N) 的走訪，節點散落的鏈結串列相對陣列的時間（100 萬筆）</span></li>
+      <li><strong id="result-search"></strong><span data-en="Speedup of the improved binary search (5 million items)">改良後二分搜尋的加速倍率（500 萬筆）</span></li>
+      <li><strong id="result-dynamic"></strong><span data-en="Time of the hash table relative to the red-black tree with updates and range queries (1 million items)">更新兼範圍查詢時，雜湊表相對紅黑樹的時間（100 萬筆）</span></li>
       <li><strong id="result-selector"></strong><span id="result-selector-text"></span></li>
     </ul>
   </div>
@@ -43,20 +47,20 @@
 <section id="growth">
   <div class="wrap split">
     <div class="side">
-      <h2>執行時間的成長曲線</h2>
-      <p>比較各結構的執行時間如何隨資料量增加。</p>
+      <h2 data-en="How execution time grows">執行時間的成長曲線</h2>
+      <p data-en="Compares how the execution time of each structure rises with data size.">比較各結構的執行時間如何隨資料量增加。</p>
       <div class="controls">
-        <label>操作<select id="growth-operation"></select></label>
-        <fieldset><legend>資料分布</legend><div class="segments" id="growth-distribution"></div></fieldset>
-        <fieldset><legend>時間軸刻度</legend><div class="segments" id="growth-scale"></div></fieldset>
+        <label><span data-en="Operation">操作</span><select id="growth-operation"></select></label>
+        <fieldset><legend data-en="Data distribution">資料分布</legend><div class="segments" id="growth-distribution"></div></fieldset>
+        <fieldset><legend data-en="Time scale">時間軸刻度</legend><div class="segments" id="growth-scale"></div></fieldset>
       </div>
-      <div class="finding"><h3>觀察</h3><p id="growth-insight" aria-live="polite"></p></div>
+      <div class="finding"><h3 data-en="Observation">觀察</h3><p id="growth-insight" aria-live="polite"></p></div>
     </div>
     <figure>
       <figcaption id="growth-title"></figcaption>
       <div class="chart" id="growth-chart"></div>
-      <details><summary>數據表</summary><div class="table" id="growth-table"></div></details>
-      <p class="source">5 個種子的平均值。資料來源：growth_full_summary.csv</p>
+      <details><summary data-en="Data table">數據表</summary><div class="table" id="growth-table"></div></details>
+      <p class="source" data-en="Mean of 5 seeds. Source: growth_full_summary.csv">5 個種子的平均值。資料來源：growth_full_summary.csv</p>
     </figure>
   </div>
 </section>
@@ -64,14 +68,14 @@
 <section id="selector">
   <div class="wrap split">
     <div class="side">
-      <h2>自動選擇模型</h2>
-      <p>依校準數據估計各選項的成本，選出最低者。計算方式與 C++ 實作相同。</p>
-      <fieldset><legend>工作類型</legend><div class="segments" id="selector-task"></div></fieldset>
+      <h2 data-en="Automatic selection model">自動選擇模型</h2>
+      <p data-en="Estimates the cost of each option from calibration data and picks the lowest. The calculation matches the C++ implementation.">依校準數據估計各選項的成本，選出最低者。計算方式與 C++ 實作相同。</p>
+      <fieldset><legend data-en="Type of work">工作類型</legend><div class="segments" id="selector-task"></div></fieldset>
       <form class="inputs" id="selector-inputs" onsubmit="return false"></form>
     </div>
     <figure>
       <div class="decision">
-        <div><p class="label">建議選用</p><p class="pick" id="selector-pick" aria-live="polite"></p></div>
+        <div><p class="label" data-en="Recommended">建議選用</p><p class="pick" id="selector-pick" aria-live="polite"></p></div>
         <p id="selector-reason"></p>
       </div>
       <div id="selector-bars"></div>
@@ -85,25 +89,25 @@
 <section id="binary">
   <div class="wrap split">
     <div class="side">
-      <h2>二分搜尋的瓶頸分析與改良</h2>
-      <p>VTune 顯示原版的主要損失是分支預測錯誤，資料量超出快取後還須等待記憶體。</p>
+      <h2 data-en="Finding and fixing the bottleneck in binary search">二分搜尋的瓶頸分析與改良</h2>
+      <p data-en="VTune shows that the original mainly loses time to branch mispredictions, and also waits for memory once the data outgrows the cache.">VTune 顯示原版的主要損失是分支預測錯誤，資料量超出快取後還須等待記憶體。</p>
       <dl class="methods">
-        <dt>無分支</dt><dd>以條件搬移取代條件跳躍，消除分支預測錯誤。</dd>
-        <dt>Eytzinger</dt><dd>再將資料依搜尋樹的層序排列，並預取後續節點，減少記憶體等待。</dd>
+        <dt data-en="Branchless">無分支</dt><dd data-en="Replaces conditional jumps with conditional moves, which removes branch mispredictions.">以條件搬移取代條件跳躍，消除分支預測錯誤。</dd>
+        <dt>Eytzinger</dt><dd data-en="Also stores the data in the level order of a search tree and prefetches later nodes, which reduces waiting for memory.">再將資料依搜尋樹的層序排列，並預取後續節點，減少記憶體等待。</dd>
       </dl>
-      <div class="finding"><h3>觀察</h3><p id="binary-insight" aria-live="polite"></p></div>
+      <div class="finding"><h3 data-en="Observation">觀察</h3><p id="binary-insight" aria-live="polite"></p></div>
     </div>
     <div>
       <figure>
-        <figcaption>查詢 10 萬次的時間<small>隨機資料</small></figcaption>
+        <figcaption><span data-en="Time for 100,000 lookups">查詢 10 萬次的時間</span><small data-en="Random data">隨機資料</small></figcaption>
         <div class="chart" id="binary-chart"></div>
-        <details><summary>數據表</summary><div class="table" id="binary-table"></div></details>
-        <p class="source">5 個種子的平均值。資料來源：search_variants_summary.csv</p>
+        <details><summary data-en="Data table">數據表</summary><div class="table" id="binary-table"></div></details>
+        <p class="source" data-en="Mean of 5 seeds. Source: search_variants_summary.csv">5 個種子的平均值。資料來源：search_variants_summary.csv</p>
       </figure>
       <figure>
-        <div class="figure-head"><figcaption>CPU 管線損失<small>佔全部管線容量的比例</small></figcaption><div class="segments" id="vtune-size" role="group" aria-label="資料量"></div></div>
+        <div class="figure-head"><figcaption><span data-en="CPU pipeline losses">CPU 管線損失</span><small data-en="Share of total pipeline capacity">佔全部管線容量的比例</small></figcaption><div class="segments" id="vtune-size" role="group" aria-label="資料量" data-en-label="Data size"></div></div>
         <div class="pair" id="vtune-bars"></div>
-        <p class="source">VTune 取樣估計，單一種子。另有其他類型的損失，兩項合計不等於 100%。</p>
+        <p class="source" data-en="VTune sampling estimates, single seed. There are other kinds of loss, so the two do not add up to 100%.">VTune 取樣估計，單一種子。另有其他類型的損失，兩項合計不等於 100%。</p>
       </figure>
     </div>
   </div>
@@ -112,19 +116,19 @@
 <section id="dynamic">
   <div class="wrap split">
     <div class="side">
-      <h2>動態工作負載</h2>
-      <p>建立 N 筆資料後，混合執行單鍵查詢、更新（插入與刪除各半）與範圍查詢（平均涵蓋 100 個鍵）。</p>
+      <h2 data-en="Dynamic workloads">動態工作負載</h2>
+      <p data-en="After building from N items, runs a mix of single-key lookups, updates (half insertions, half deletions) and range queries (100 keys on average).">建立 N 筆資料後，混合執行單鍵查詢、更新（插入與刪除各半）與範圍查詢（平均涵蓋 100 個鍵）。</p>
       <div class="controls">
-        <label>操作比例<select id="dynamic-workload"></select></label>
-        <label class="check"><input type="checkbox" id="dynamic-baseline">顯示標準函式庫對照組</label>
+        <label><span data-en="Operation mix">操作比例</span><select id="dynamic-workload"></select></label>
+        <label class="check"><input type="checkbox" id="dynamic-baseline"><span data-en="Show standard library baselines">顯示標準函式庫對照組</span></label>
       </div>
-      <div class="finding"><h3>觀察</h3><p id="dynamic-insight" aria-live="polite"></p></div>
+      <div class="finding"><h3 data-en="Observation">觀察</h3><p id="dynamic-insight" aria-live="polite"></p></div>
     </div>
     <figure>
       <figcaption id="dynamic-title"></figcaption>
       <div class="chart" id="dynamic-chart"></div>
-      <details><summary>數據表</summary><div class="table" id="dynamic-table"></div></details>
-      <p class="source">5 個種子的平均值。資料來源：dynamic_workload.csv</p>
+      <details><summary data-en="Data table">數據表</summary><div class="table" id="dynamic-table"></div></details>
+      <p class="source" data-en="Mean of 5 seeds. Source: dynamic_workload.csv">5 個種子的平均值。資料來源：dynamic_workload.csv</p>
     </figure>
   </div>
 </section>
@@ -132,17 +136,17 @@
 
 <footer>
   <div class="wrap">
-    <h2>量測說明</h2>
+    <h2 data-en="About the measurements">量測說明</h2>
     <ul>
-      <li>所有數值皆為預先量測的結果，本頁不會重新計時。</li>
-      <li>線性搜尋為 32 次查詢的總時間，索引查詢與二分搜尋為 10 萬次。</li>
-      <li>差距在兩成以內者不判定優劣。</li>
-      <li>結果來自單一筆電，其他硬體上的倍率與排名可能不同。</li>
-      <li>各章節於不同時段量測，不宜跨章節比較數值。</li>
+      <li data-en="All values were measured in advance; this page does not time anything itself.">所有數值皆為預先量測的結果，本頁不會重新計時。</li>
+      <li data-en="Linear search times are totals for 32 queries; index lookup and binary search are totals for 100,000.">線性搜尋為 32 次查詢的總時間，索引查詢與二分搜尋為 10 萬次。</li>
+      <li data-en="Options within 20% of each other are not ranked.">差距在兩成以內者不判定優劣。</li>
+      <li data-en="Results come from one laptop; ratios and rankings may differ on other hardware.">結果來自單一筆電，其他硬體上的倍率與排名可能不同。</li>
+      <li data-en="Sections were measured at different times, so values should not be compared across them.">各章節於不同時段量測，不宜跨章節比較數值。</li>
     </ul>
     <div class="author">
-      <h2>製作者聲明</h2>
-      <p>本網頁為 C++ 專題「資料結構與演算法效能評測」的成果展示，由杜孟桓製作。內容供專題評審與學術交流參考，引用時請註明出處。</p>
+      <h2 data-en="Author statement">製作者聲明</h2>
+      <p data-en="This page presents the results of the C++ project “Data Structure and Algorithm Benchmarks”, created by 杜孟桓. It is intended for project review and academic exchange; please credit the source when citing it.">本網頁為 C++ 專題「資料結構與演算法效能評測」的成果展示，由杜孟桓製作。內容供專題評審與學術交流參考，引用時請註明出處。</p>
       <p>© 2026 杜孟桓</p>
     </div>
   </div>
