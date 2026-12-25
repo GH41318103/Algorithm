@@ -155,6 +155,18 @@ index.contains(key);
 
 方法、驗證結果與限制見 [report.md](report.md) 第 9 節。
 
+## 互動展示網頁
+
+直接以瀏覽器開啟 `web/index.html`，不需要安裝或網路。網頁顯示的是預先量測的結果，不會重新計時。
+
+重新量測後，執行以下指令更新網頁：
+
+```powershell
+python tools\build_web.py
+```
+
+原始檔在 `web/src/`（`page.html`、`style.css`、`app.js`）；`web/index.html` 由腳本產生，請勿直接修改。`app.js` 的成本估計與 `algorithm_selector.cpp`、`dynamic_workload.cpp` 相同，修改公式時兩邊要一起改。
+
 ## 解讀結果時請注意
 
 - **鏈結串列預設是理想情況。** 節點由記憶體池依序配置，在記憶體中相鄰，硬體預取仍然有效。要觀察碎片化後的指標跳躍，請用 `--node-layout scattered`。

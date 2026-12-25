@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>資料結構與演算法效能評測</title>
+<style>/*{{STYLE}}*/</style>
+</head>
+<body>
+<header class="top">
+  <h1>資料結構與演算法效能評測</h1>
+  <p class="lede">同樣是走訪 100 萬筆、複雜度同為 O(N)，節點散落在記憶體各處的鏈結串列，比陣列慢約 <strong id="hero-ratio"></strong> 倍。這裡可以親手比較 8 種資料結構與演算法，看看差距從哪裡來，又該怎麼選。</p>
+  <p class="note">所有數字都是預先量測的結果（Intel Core i7-12700H，單一 P-Core），不會在瀏覽器中重新計時。</p>
+</header>
+<nav aria-label="章節">
+  <a href="#growth">成長曲線</a>
+  <a href="#selector">自動選擇</a>
+  <a href="#binary">改良二分搜尋</a>
+  <a href="#dynamic">持續更新</a>
+</nav>
+
+<main>
+<section id="growth">
+  <h2>資料變多時，誰慢得最多？</h2>
+  <div class="controls">
+    <label>操作<select id="growth-operation"></select></label>
+    <fieldset><legend>資料</legend><div class="segments" id="growth-distribution"></div></fieldset>
+    <fieldset><legend>時間軸</legend><div class="segments" id="growth-scale"></div></fieldset>
+  </div>
+  <p class="insight" id="growth-insight" aria-live="polite"></p>
+  <div class="chart" id="growth-chart"></div>
+  <details><summary>查看數值</summary><div class="table" id="growth-table"></div></details>
+</section>
+
+<section id="selector">
+  <h2>讓程式替你選</h2>
+  <p>描述你的工作，程式會用這台電腦的校準數據估計各選項的成本，選出最低者。公式與 C++ 版本相同。</p>
+  <div class="segments large" id="selector-task"></div>
+  <div class="workbench">
+    <form class="inputs" id="selector-inputs" onsubmit="return false"></form>
+    <div class="answer">
+      <p class="pick-label">建議使用</p>
+      <p class="pick" id="selector-pick" aria-live="polite"></p>
+      <p class="pick-reason" id="selector-reason"></p>
+      <div id="selector-bars"></div>
+    </div>
+  </div>
+  <h3 id="selector-chart-title"></h3>
+  <div class="chart" id="selector-chart"></div>
+  <p class="note" id="selector-evidence"></p>
+</section>
+
+<section id="binary">
+  <h2>找出原因，再把二分搜尋改快</h2>
+  <p>VTune 指出二分搜尋慢在兩件事：CPU 猜錯下一步要往左還是往右，以及等待記憶體。「無分支」不再讓 CPU 猜測；「Eytzinger」再把資料重新排列，減少等待。</p>
+  <p class="insight" id="binary-insight" aria-live="polite"></p>
+  <div class="chart" id="binary-chart"></div>
+  <details><summary>查看數值</summary><div class="table" id="binary-table"></div></details>
+  <h3>時間損失在哪裡</h3>
+  <div class="controls"><fieldset><legend>資料量</legend><div class="segments" id="vtune-size"></div></fieldset></div>
+  <div class="pair" id="vtune-bars"></div>
+  <p class="note">佔 CPU 管線的比例，取自 VTune 的取樣估計（單一種子）。兩項之外還有其他損失，不會加總為 100%。</p>
+</section>
+
+<section id="dynamic">
+  <h2>資料一直在變，該用哪一種？</h2>
+  <p>先建立 N 筆資料，再混合執行查詢、更新（插入與刪除各半）與範圍查詢（平均涵蓋 100 個鍵）。</p>
+  <div class="controls">
+    <fieldset><legend>工作負載</legend><div class="segments" id="dynamic-workload"></div></fieldset>
+    <label class="check"><input type="checkbox" id="dynamic-baseline">加上標準函式庫</label>
+  </div>
+  <p class="insight" id="dynamic-insight" aria-live="polite"></p>
+  <div class="chart" id="dynamic-chart"></div>
+  <details><summary>查看數值</summary><div class="table" id="dynamic-table"></div></details>
+</section>
+</main>
+
+<footer>
+  <h2>怎麼看這些數字</h2>
+  <ul>
+    <li>每個點是 5 個隨機種子的平均；提示中的範圍為種子間的最小與最大值。</li>
+    <li>線性搜尋的時間為 32 次查詢的總和，索引查詢與二分搜尋為 10 萬次的總和。</li>
+    <li>差距在兩成以內時，不判定高下。</li>
+    <li>只在一台筆電上測試，換一台電腦，倍率甚至排名都可能不同。</li>
+    <li>各區塊在不同時段量測，不宜跨區塊比較數值。</li>
+  </ul>
+</footer>
+<div class="tip" id="tip" role="status" hidden></div>
+<script>const DATA = /*{{DATA}}*/null;</script>
+<script>/*{{SCRIPT}}*/</script>
+</body>
+</html>
