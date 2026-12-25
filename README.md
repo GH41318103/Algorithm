@@ -1,7 +1,20 @@
 # 資料結構與演算法效能評測
 
 以 C++17 實作 8 種資料結構與演算法，比較不同資料分布下的執行時間與記憶體使用。
-評測結果見 [report.md](report.md)，設計依據見 [operation.md](operation.md)、[test data.md](<test data.md>)、[random.md](random.md)。
+
+## 文件導覽
+
+本文件是專案的首頁，說明如何建置與執行。其他文件依用途分開：
+
+| 文件 | 內容 | 適合的時機 |
+| :--- | :--- | :--- |
+| [report.md](report.md) | 評測報告：結果、分析、選用建議與限制 | 想知道結論 |
+| [operation.md](operation.md) | 專題規格：系統架構、8 種演算法與理論複雜度 | 想了解測什麼、為什麼測 |
+| [test data.md](<test data.md>) | 測試方法：三種資料的產生方式與評測流程 | 想了解怎麼測 |
+| [random.md](random.md) | 亂數產生：C++ `<random>` 的原理與使用注意 | 想了解資料為何可重現 |
+| [FILES.md](FILES.md) | 檔案說明：每個檔案的功能與數據來源 | 想找某個檔案 |
+
+第一次閱讀建議依序看 [operation.md](operation.md)、[test data.md](<test data.md>)、[report.md](report.md)。
 
 ## 快速開始
 
@@ -24,7 +37,7 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 
 ## 檔案結構
 
-標頭檔在 `head/`，實作在 `src/`，檔名一一對應。
+標頭檔在 `head/`，實作在 `src/`，檔名一一對應。每個檔案的用途見 [FILES.md](FILES.md)。
 
 | 演算法 | 檔案（.h / .cpp） |
 | :--- | :--- |
@@ -64,6 +77,8 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 
 ## 量測內容
 
+資料的產生方式與完整流程見 [test data.md](<test data.md>)，選擇這些演算法的理由見 [operation.md](operation.md#核心評測矩陣-benchmarking-matrix)。
+
 | 類別 | 操作 |
 | :--- | :--- |
 | 線性 | `build` 逐一加入 N 筆；`traverse` 走訪加總；`search` 線性搜尋 32 次 |
@@ -91,7 +106,7 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 .\build\benchmark.exe --algo Array,LinkedList,UnrolledLinkedList --node-layout scattered --sizes 1000000 --output dowlond\scattered.csv
 ```
 
-完整參數見 `.\build\benchmark.exe --help`。
+完整參數見 `.\build\benchmark.exe --help`。實驗結果見報告的[快速排序何時退化](report.md#41-快速排序何時退化)與[節點在記憶體中的位置](report.md#42-節點在記憶體中的位置)。
 
 ## 對照組與持續更新的工作負載
 
@@ -112,6 +127,8 @@ python tools\plot_improvements.py          # 繪製報告 4.4 與 5.3 節的圖
 ```
 
 `plot_results.py` 只支援 8 種演算法，不能用來繪製這些結果。
+
+結果見報告的[與標準函式庫比較](report.md#43-與標準函式庫比較)、[持續更新的工作負載](report.md#44-持續更新的工作負載)與[依分析結果改良二分搜尋](report.md#53-依分析結果改良二分搜尋)。
 
 ## CPU 能量
 
@@ -134,6 +151,7 @@ python tools\plot_results.py dowlond\energy_summary.csv --output-dir dowlond\ene
 - **比較演算法時以 `cpu_package_energy_j` 為主。** 淨能量取決於閒置功率的估計，背景負載變動時會明顯偏差，甚至為負值。在 i7-12700H 上以 100 萬筆隨機資料重測兩輪（雜湊表與兩種排序），未扣除的能量相差 1–19%，淨能量最多差到約 2 倍。能量圖因此使用未扣除的能量。
 - `energy_3d.png` 只有白點是實測值，曲面是點與點之間的內插，適合看整體起伏；要讀數值或比較請用 `energy.png`。
 - 還原輸入等準備工作依時間比例排除，並假設其功率與操作本身相同。
+- 能量結果見報告的 [CPU 能量](report.md#7-cpu-能量100-萬筆)與[與邊緣運算節能的關聯](report.md#10-與邊緣運算節能的關聯)。
 
 ## 自動選擇演算法
 
@@ -153,7 +171,7 @@ AutoIndex index(data, 300000, model, Objective::Energy);     // 預期查詢 30 
 index.contains(key);
 ```
 
-方法、驗證結果與限制見 [report.md](report.md) 第 9 節。
+方法、驗證結果與限制見報告的[自動選擇演算法](report.md#9-自動選擇演算法)。
 
 ## 互動展示網頁
 
@@ -173,7 +191,7 @@ python tools\build_web.py
 - **1% 擾動不足以讓快速排序呈現 O(N²)。** 被移動的元素偶爾成為 pivot，會切開區間。要看到平方成長請用 `--perturb 0`。
 - **重複鍵的處理不同。** 雜湊表與紅黑樹將重複鍵合併為一個節點並計數，因此高重複資料下最多只有 101 個節點；陣列仍保存全部 N 筆。
 - **雜湊表的 `build` 包含擴容。** 節點來自記憶體池，但桶陣列在擴容時會重新配置，所以時間不一定隨 N 平滑增加。
-- 相同種子只保證在同一編譯器與標準函式庫下重現；C++ 標準未規定 `uniform_int_distribution` 等分布的演算法。
+- 相同種子只保證在同一編譯器與標準函式庫下重現；C++ 標準未規定 `uniform_int_distribution` 等分布的演算法。引擎與分布的差別見 [random.md](random.md#一-核心設計哲學雙層分離架構decoupling)。
 
 ## VTune
 
@@ -185,6 +203,8 @@ cmake --build build-vtune -j 8
 ```
 
 `RelWithDebInfo` 保留函式名稱。區段分兩層：`Search/HashTable [random, size=300000, seed=42]` 與其中的 `HashTable/build`。
+
+分析結果見報告的[以 VTune 分析記憶體的影響](report.md#5-以-vtune-分析記憶體的影響)。
 
 要比較不同資料量下的記憶體停頓（報告 5.2、5.3 節），請在系統管理員 PowerShell 執行以下指令，約需 9 分鐘，結果輸出到 `dowlond\vtune\`：
 

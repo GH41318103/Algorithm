@@ -2,7 +2,7 @@
 
 // ---- 名稱與顏色：顏色固定跟著結構，不隨篩選改變 ----
 
-const COLORS = { blue: "#257de0", orange: "#f47230", green: "#00a883", violet: "#7a5bd0", grey: "#7b8794" };
+const COLORS = { blue: "#1f63a8", orange: "#d2622a", green: "#1b8f7a", violet: "#7b5ea7", grey: "#7a8593" };
 const STRUCTURES = {
   Array: ["陣列", "blue", "circle"],
   LinkedList: ["鏈結串列", "orange", "square"],
@@ -31,9 +31,9 @@ const GROWTH_OPERATIONS = {
 };
 const DISTRIBUTIONS = { random: "隨機", nearly_sorted: "近乎已排序", highly_duplicate: "高重複" };
 const WORKLOADS = {
-  lookup_heavy: "90% 查詢、10% 更新",
+  update_range: "50% 查詢、40% 更新、10% 範圍查詢",
   update_heavy: "50% 查詢、50% 更新",
-  update_range: "50% 查詢、40% 更新、10% 範圍",
+  lookup_heavy: "90% 查詢、10% 更新",
 };
 
 // ---- 格式 ----
@@ -138,7 +138,7 @@ function segments(container, options, value, onChange) {
   container.replaceChildren(...buttons);
 }
 
-function marker(shape, x, y, color, r = 5.5) {
+function marker(shape, x, y, color, r = 4.5) {
   const paths = {
     square: `M${x - r + 0.5} ${y - r + 0.5}h${2 * r - 1}v${2 * r - 1}h${1 - 2 * r}z`,
     triangle: `M${x} ${y - r - 0.5}L${x + r + 0.5} ${y + r - 0.5}H${x - r - 0.5}z`,
@@ -172,7 +172,7 @@ function logTicks(min, max) {
 function lineChart(container, options) {
   const width = Math.max(container.clientWidth, 280);
   const compact = width < 640;
-  const height = compact ? 320 : 420;
+  const height = compact ? 320 : 430;
   const { series, format } = options;
   const all = series.flatMap((s) => s.points);
   const xs = unique(all.map((p) => p[0]));
@@ -181,7 +181,7 @@ function lineChart(container, options) {
   const yTicks = options.log ? logTicks(low, high) : linearTicks(high * 1.06);
   const y0 = options.log ? Math.log(Math.min(low * 0.8, yTicks.find((t) => t >= low) || low)) : 0;
   const y1 = options.log ? Math.log(high * 1.3) : high * 1.06;
-  const longest = Math.max(...series.map((s) => [...s.name].reduce((n, c) => n + (c > "ÿ" ? 15 : 8.6), 0)));
+  const longest = Math.max(...series.map((s) => [...s.name].reduce((n, c) => n + (c > "ÿ" ? 14.5 : 8), 0)));
   const box = { left: 74, right: width - (compact ? 14 : longest + 22), top: 14, bottom: height - 48 };
   const x = (v) => box.left + 8 + (box.right - box.left - 16) *
     (Math.log(v / xs[0]) / Math.log(xs[xs.length - 1] / xs[0]));
@@ -207,7 +207,7 @@ function lineChart(container, options) {
   chart.append(crosshair);
   for (const s of series) {
     const path = s.points.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join("");
-    chart.append(svg("path", { d: path, fill: "none", stroke: s.color, "stroke-width": 2.5, "stroke-linejoin": "round" }));
+    chart.append(svg("path", { d: path, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round" }));
     if (!options.smooth) s.points.forEach((p) => chart.append(marker(s.shape, x(p[0]), y(p[1]), s.color)));
   }
 
@@ -222,7 +222,7 @@ function lineChart(container, options) {
     labels.forEach((l, i) => { if (i) l.at = Math.max(l.at, labels[i - 1].at + 21); });
     const overflow = Math.max(0, labels[labels.length - 1].at - box.bottom);
     labels.forEach((l) => {
-      chart.append(marker(l.s.shape, box.right + 9, l.at - overflow, l.s.color, 4.5));
+      chart.append(marker(l.s.shape, box.right + 9, l.at - overflow, l.s.color, 4));
       chart.append(svg("text", { x: box.right + 20, y: l.at - overflow + 5, class: "name" }, l.s.name));
     });
   }
@@ -288,14 +288,22 @@ function dataTable(container, series, format) {
   container.replaceChildren(table);
 }
 
-function bars(container, items, format, best) {
-  const max = Math.max(...items.map((item) => item.value), 1e-12);
+// 橫條比較。options: max 為滿格的數值；best 為最佳者，並列出相對倍率
+function bars(container, items, format, { max, best } = {}) {
+  const full = max || Math.max(...items.map((item) => item.value));
+  const base = best && items.find((item) => item.key === best).value;
   container.replaceChildren(...items.map((item) => {
-    const fill = element("div", { class: "fill", style: `width:${(100 * item.value) / max}%;background:${item.color}` });
-    return element("div", { class: `bar${item.key === best ? " best" : ""}` },
-      element("div", { class: "row" }, element("span", {}, item.name), element("span", { class: "value" }, format(item.value))),
-      element("div", { class: "track" }, fill));
+    const fill = element("div", { class: "fill", style: `width:${(100 * item.value) / full}%;background:${item.color}` });
+    const row = element("div", { class: `compare${item.key === best ? " best" : ""}` },
+      element("span", {}, item.name), element("div", { class: "track" }, fill),
+      element("span", { class: "value" }, format(item.value)));
+    if (best) row.append(element("span", { class: "times" }, `${formatTimes(item.value / base)} 倍`));
+    return row;
   }));
+}
+
+function caption(container, title, detail) {
+  container.replaceChildren(title, element("small", {}, detail));
 }
 
 const makeSeries = (styles, source) => Object.keys(styles).filter((key) => source[key]).map((key) => {
@@ -312,7 +320,7 @@ function summarize(container, series, unit) {
   const slowest = last[last.length - 1];
   const at = `${formatCount(first[1][0])}筆時，`;
   if (second[1][1] / first[1][1] < 1.2) {
-    container.replaceChildren(at, strong(`${first[0]}與${second[0]}`), "相差在兩成以內，不足以分出高下。");
+    container.replaceChildren(at, strong(`${first[0]}與${second[0]}`), "相差在兩成以內，不判定優劣。");
     if (last.length > 2) container.append(`${slowest[0]}最慢，是${first[0]}的 ${formatTimes(slowest[1][1] / first[1][1])} 倍。`);
     return;
   }
@@ -327,7 +335,8 @@ const growth = { operation: "Linear/traverse", distribution: "random", scale: "l
 
 function drawGrowth() {
   const series = makeSeries(STRUCTURES, DATA.growth[growth.operation][growth.distribution]);
-  summarize($("growth-insight"), series, "只要");
+  summarize($("growth-insight"), series, "為");
+  caption($("growth-title"), GROWTH_OPERATIONS[growth.operation], `${DISTRIBUTIONS[growth.distribution]}資料`);
   lineChart($("growth-chart"), {
     series, format: formatTime, log: growth.scale === "log",
     xTicks: $("growth-chart").clientWidth < 640 ? [20000, 200000, 1000000, 5000000] : [20000, 50000, 100000, 200000, 500000, 1000000, 2000000, 5000000],
@@ -374,22 +383,22 @@ function buildInputs() {
   if (selector.task === "dynamic") {
     form.replaceChildren(
       slider("資料量", { min: 1000, max: 1e6, value: selector.dynamicSize, log: true, format: (v) => `${formatCount(v)}筆`.replace(/(\d)筆/, "$1 筆"), onInput: (v) => { selector.dynamicSize = v; } }),
-      slider("更新（插入與刪除各半）", { min: 0, max: 0.8, step: 0.01, value: selector.update, format: percent, onInput: (v) => { selector.update = v; } }),
-      slider("範圍查詢（每次約 100 個鍵）", { min: 0, max: 0.2, step: 0.001, value: selector.range, format: percent, onInput: (v) => { selector.range = v; } }),
+      slider("更新比例", { min: 0, max: 0.8, step: 0.01, value: selector.update, format: percent, onInput: (v) => { selector.update = v; } }),
+      slider("範圍查詢比例", { min: 0, max: 0.2, step: 0.001, value: selector.range, format: percent, onInput: (v) => { selector.range = v; } }),
       element("p", { class: "note", id: "selector-rest" }));
     return;
   }
   const fields = [
     slider("資料量", { min: 20000, max: 5e6, value: selector.size, log: true, format: (v) => `${formatCount(v)}筆`.replace(/(\d)筆/, "$1 筆"), onInput: (v) => { selector.size = v; } }),
-    choice("資料特徵", DISTRIBUTIONS, selector.trait, (v) => { selector.trait = v; buildInputs(); drawSelector(); }),
+    choice("資料分布", DISTRIBUTIONS, selector.trait, (v) => { selector.trait = v; buildInputs(); drawSelector(); }),
   ];
   if (selector.trait === "nearly_sorted") {
-    fields.push(slider("位置錯亂的元素", { min: 0.003, max: 0.3, value: selector.disorder, log: true, format: percent, onInput: (v) => { selector.disorder = v; } }));
+    fields.push(slider("錯位元素比例", { min: 0.003, max: 0.3, value: selector.disorder, log: true, format: percent, onInput: (v) => { selector.disorder = v; } }));
   }
   if (selector.task === "index") {
-    fields.push(slider("建好後的查詢次數", { min: 1000, max: 1e7, value: selector.queries, log: true, format: (v) => `${formatCount(v)}次`.replace(/(\d)次/, "$1 次"), onInput: (v) => { selector.queries = v; } }));
+    fields.push(slider("建立後的查詢次數", { min: 1000, max: 1e7, value: selector.queries, log: true, format: (v) => `${formatCount(v)}次`.replace(/(\d)次/, "$1 次"), onInput: (v) => { selector.queries = v; } }));
   }
-  fields.push(choice("目標", { time: "最省時", energy: "最省電" }, selector.goal, (v) => { selector.goal = v; drawSelector(); }));
+  fields.push(choice("最佳化目標", { time: "時間最短", energy: "能量最低" }, selector.goal, (v) => { selector.goal = v; drawSelector(); }));
   form.replaceChildren(...fields);
 }
 
@@ -417,11 +426,11 @@ function drawSelector() {
   const ratio = runnerCost / bestCost;
   $("selector-pick").textContent = STRUCTURES[best][0];
   $("selector-reason").textContent = ratio < 1.2
-    ? `與${STRUCTURES[runner][0]}的預估差距在兩成以內，選哪一個都可以。`
-    : `換成次佳的${STRUCTURES[runner][0]}，預估要 ${formatTimes(ratio)} 倍的${energy ? "能量" : "時間"}。`;
+    ? `與${STRUCTURES[runner][0]}的預估差距在兩成以內，兩者皆可。`
+    : `次佳選項為${STRUCTURES[runner][0]}，預估${energy ? "能量" : "時間"}為 ${formatTimes(ratio)} 倍。`;
   bars($("selector-bars"), costs.map(([s, value]) =>
-    ({ key: s, name: STRUCTURES[s][0], value, color: COLORS[STRUCTURES[s][1]] })), format, best);
-  if (dynamic) $("selector-rest").textContent = `其餘 ${percent(1 - selector.update - selector.range)} 為單一鍵查詢。`;
+    ({ key: s, name: STRUCTURES[s][0], value, color: COLORS[STRUCTURES[s][1]] })), format, { best });
+  if (dynamic) $("selector-rest").textContent = `其餘 ${percent(1 - selector.update - selector.range)} 為單鍵查詢。範圍查詢每次約涵蓋 100 個鍵。`;
 
   const [from, to] = dynamic ? [1000, 1e6] : [20000, 5e6];
   const sizes = Array.from({ length: 41 }, (_, i) => (i === 40 ? to : tidy(from * (to / from) ** (i / 40))));
@@ -429,7 +438,7 @@ function drawSelector() {
   for (const n of unique(sizes)) {
     for (const [s, value] of selectorCosts(n)) (source[s] ||= []).push([n, value]);
   }
-  $("selector-chart-title").textContent = `同樣條件，換成其他資料量（預估${energy ? "能量" : dynamic ? "每次操作的時間" : "時間"}）`;
+  caption($("selector-chart-title"), `預估${energy ? "能量" : dynamic ? "單次操作時間" : "時間"}與資料量的關係`, "其他條件不變，虛線為目前的資料量");
   const narrow = $("selector-chart").clientWidth < 640;
   lineChart($("selector-chart"), {
     series: makeSeries(STRUCTURES, source), format, log: true, smooth: true, cursor: size,
@@ -437,7 +446,7 @@ function drawSelector() {
     label: "各選項的預估成本隨資料量的變化",
   });
   const e = DATA.evaluation[dynamic ? "dynamic" : energy ? "energy" : "time"];
-  $("selector-evidence").textContent = `以校準時沒用過的資料實測驗證：${e.total} 個工作中，${e.optimal} 個選中${energy ? "最省電" : "最快"}者。虛線為目前的資料量。`;
+  $("selector-evidence").textContent = `實測驗證（未用於校準的資料）：${e.total} 個工作中，${e.optimal} 個選中${energy ? "能量最低" : "最快"}者。`;
 }
 
 function chooseTask(task) {
@@ -453,9 +462,9 @@ let vtuneSize = "5000000";
 function drawBinary() {
   const series = makeSeries(SEARCHES, DATA.searches);
   const at = (key) => DATA.searches[key][DATA.searches[key].length - 1][1];
-  $("binary-insight").replaceChildren("500 萬筆、查詢 10 萬次，由 ", strong(formatTime(at("BinarySearch"))), " 降為 ",
-    strong(formatTime(at("EytzingerSearch"))), `，快了 ${formatTimes(at("BinarySearch") / at("EytzingerSearch"))} 倍。`,
-    "資料較少時，則是無分支版本最快。");
+  $("binary-insight").replaceChildren("500 萬筆時，查詢時間由 ", strong(formatTime(at("BinarySearch"))), " 降為 ",
+    strong(formatTime(at("EytzingerSearch"))), `，加速 ${formatTimes(at("BinarySearch") / at("EytzingerSearch"))} 倍。`,
+    "10 萬筆以下則以無分支版本最快。");
   lineChart($("binary-chart"), {
     series, format: formatTime, log: false,
     xTicks: $("binary-chart").clientWidth < 640 ? [20000, 200000, 1e6, 5e6] : [20000, 50000, 100000, 200000, 500000, 1e6, 2e6, 5e6],
@@ -465,20 +474,17 @@ function drawBinary() {
 }
 
 function drawVtune() {
-  const panels = [["mispredict", "分支預測錯誤", "猜錯方向，做白工的比例"], ["memory", "等待記憶體", "資料還沒送到，只能空等的比例"]];
-  $("vtune-bars").replaceChildren(...panels.map(([field, title, text]) => {
+  const panels = [["mispredict", "分支預測錯誤"], ["memory", "等待記憶體"]];
+  $("vtune-bars").replaceChildren(...panels.map(([field, title]) => {
     const list = element("div");
-    bars(list, Object.entries(SEARCHES).map(([key, [name, color]]) =>
-      ({ key, name, value: DATA.vtune[vtuneSize][key][field], color: COLORS[color] })), (v) => `${v.toFixed(1)}%`);
     // 兩張圖共用 0–100% 的刻度，才能互相比較
-    [...list.querySelectorAll(".fill")].forEach((fill, i) => {
-      fill.style.width = `${DATA.vtune[vtuneSize][Object.keys(SEARCHES)[i]][field]}%`;
-    });
-    return element("div", {}, element("h4", {}, title), element("p", {}, text), list);
+    bars(list, Object.entries(SEARCHES).map(([key, [name, color]]) =>
+      ({ key, name, value: DATA.vtune[vtuneSize][key][field], color: COLORS[color] })), (v) => `${v.toFixed(1)}%`, { max: 100 });
+    return element("div", {}, element("h3", {}, title), list);
   }));
 }
 
-// ---- 持續更新 ----
+// ---- 動態工作負載 ----
 
 const dynamic = { workload: "update_range", baseline: false };
 
@@ -486,7 +492,8 @@ function drawDynamic() {
   const styles = Object.fromEntries(["HashTable", "RedBlackTree", "SortedArray", ...(dynamic.baseline ? ["StdUnorderedMap", "StdMap"] : [])]
     .map((key) => [key, STRUCTURES[key]]));
   const series = makeSeries(styles, DATA.dynamic[dynamic.workload]);
-  summarize($("dynamic-insight"), series.filter((s) => !s.key.startsWith("Std")), "平均每次操作");
+  summarize($("dynamic-insight"), series.filter((s) => !s.key.startsWith("Std")), "平均單次操作");
+  caption($("dynamic-title"), "平均單次操作時間", WORKLOADS[dynamic.workload]);
   lineChart($("dynamic-chart"), {
     series, format: formatTime, log: true, xTicks: [1000, 10000, 100000, 1e6],
     label: "持續更新時平均每次操作的時間，數值見下方表格",
@@ -494,21 +501,48 @@ function drawDynamic() {
   dataTable($("dynamic-table"), series, formatTime);
 }
 
+// ---- 主要結果與導覽 ----
+
+function showResults() {
+  const last = (points) => points[points.length - 1][1];
+  const { BinarySearch, EytzingerSearch } = DATA.searches;
+  const { HashTable, RedBlackTree } = DATA.dynamic.update_range;
+  const { optimal, total } = DATA.evaluation.time;
+  const times = (ratio) => `${ratio >= 100 ? (Math.round(ratio / 10) * 10).toLocaleString("en-US") : ratio.toFixed(1)} 倍`;
+  $("result-layout").textContent = times(DATA.hero);
+  $("result-search").textContent = times(last(BinarySearch) / last(EytzingerSearch));
+  $("result-dynamic").textContent = times(last(HashTable) / last(RedBlackTree));
+  $("result-selector").textContent = `${((100 * optimal) / total).toFixed(0)}%`;
+  $("result-selector-text").textContent = `自動選擇模型選中最快者的比例（${total} 個工作中的 ${optimal} 個）`;
+}
+
+function trackSection() {
+  const links = [...document.querySelectorAll("nav a")];
+  const update = () => {
+    const passed = links.filter((link) => document.querySelector(link.hash).getBoundingClientRect().top < innerHeight * 0.4);
+    links.forEach((link) => link.toggleAttribute("aria-current", link === passed[passed.length - 1]));
+  };
+  addEventListener("scroll", update, { passive: true });
+  update();
+}
+
 // ---- 啟動 ----
 
 function start() {
-  $("hero-ratio").textContent = Math.round(DATA.hero / 10) * 10;
+  showResults();
   for (const [key, label] of Object.entries(GROWTH_OPERATIONS)) $("growth-operation").append(element("option", { value: key }, label));
+  for (const [key, label] of Object.entries(WORKLOADS)) $("dynamic-workload").append(element("option", { value: key }, label));
   $("growth-operation").addEventListener("change", (event) => { growth.operation = event.target.value; drawGrowth(); });
   segments($("growth-distribution"), DISTRIBUTIONS, growth.distribution, (v) => { growth.distribution = v; drawGrowth(); });
   segments($("growth-scale"), { linear: "線性", log: "對數" }, growth.scale, (v) => { growth.scale = v; drawGrowth(); });
-  segments($("selector-task"), { sort: "排序一次", index: "建立後查詢", dynamic: "持續更新" }, selector.task, chooseTask);
+  segments($("selector-task"), { sort: "排序", index: "建立後查詢", dynamic: "動態更新" }, selector.task, chooseTask);
   segments($("vtune-size"), { 100000: "10 萬筆", 1000000: "100 萬筆", 5000000: "500 萬筆" }, vtuneSize, (v) => { vtuneSize = v; drawVtune(); });
-  segments($("dynamic-workload"), WORKLOADS, dynamic.workload, (v) => { dynamic.workload = v; drawDynamic(); });
+  $("dynamic-workload").addEventListener("change", (event) => { dynamic.workload = event.target.value; drawDynamic(); });
   $("dynamic-baseline").addEventListener("change", (event) => { dynamic.baseline = event.target.checked; drawDynamic(); });
   buildInputs();
   const drawAll = () => { drawGrowth(); drawSelector(); drawBinary(); drawVtune(); drawDynamic(); };
   drawAll();
+  trackSection();
   let lastWidth = innerWidth;
   addEventListener("resize", () => {
     if (innerWidth !== lastWidth) { lastWidth = innerWidth; drawAll(); }

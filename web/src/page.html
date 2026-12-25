@@ -7,83 +7,145 @@
 <style>/*{{STYLE}}*/</style>
 </head>
 <body>
-<header class="top">
-  <h1>資料結構與演算法效能評測</h1>
-  <p class="lede">同樣是走訪 100 萬筆、複雜度同為 O(N)，節點散落在記憶體各處的鏈結串列，比陣列慢約 <strong id="hero-ratio"></strong> 倍。這裡可以親手比較 8 種資料結構與演算法，看看差距從哪裡來，又該怎麼選。</p>
-  <p class="note">所有數字都是預先量測的結果（Intel Core i7-12700H，單一 P-Core），不會在瀏覽器中重新計時。</p>
+<div class="bar-top">
+  <div class="wrap">
+    <a class="brand" href="#top">資料結構與演算法效能評測</a>
+    <nav aria-label="章節">
+      <a href="#growth">成長曲線</a>
+      <a href="#selector">自動選擇</a>
+      <a href="#binary">二分搜尋改良</a>
+      <a href="#dynamic">動態工作負載</a>
+    </nav>
+  </div>
+</div>
+
+<header id="top">
+  <div class="wrap">
+    <h1>資料結構與演算法效能評測</h1>
+    <p class="lede">以 C++17 實作 8 種資料結構與演算法，量測執行時間與能量，以 VTune 分析效能瓶頸，並據此改良實作與建立自動選擇模型。</p>
+    <dl class="setup">
+      <div><dt>處理器</dt><dd>Intel Core i7-12700H，單一 P-Core</dd></div>
+      <div><dt>編譯器</dt><dd>GCC 13.2，Release 組態</dd></div>
+      <div><dt>資料量</dt><dd>1,000 至 500 萬筆</dd></div>
+      <div><dt>重複量測</dt><dd>5 個隨機種子</dd></div>
+    </dl>
+    <h2 class="results-title">主要結果</h2>
+    <ul class="results">
+      <li><strong id="result-layout"></strong><span>同為 O(N) 的走訪，節點散落的鏈結串列相對陣列的時間（100 萬筆）</span></li>
+      <li><strong id="result-search"></strong><span>改良後二分搜尋的加速倍率（500 萬筆）</span></li>
+      <li><strong id="result-dynamic"></strong><span>更新兼範圍查詢時，雜湊表相對紅黑樹的時間（100 萬筆）</span></li>
+      <li><strong id="result-selector"></strong><span id="result-selector-text"></span></li>
+    </ul>
+  </div>
 </header>
-<nav aria-label="章節">
-  <a href="#growth">成長曲線</a>
-  <a href="#selector">自動選擇</a>
-  <a href="#binary">改良二分搜尋</a>
-  <a href="#dynamic">持續更新</a>
-</nav>
 
 <main>
 <section id="growth">
-  <h2>資料變多時，誰慢得最多？</h2>
-  <div class="controls">
-    <label>操作<select id="growth-operation"></select></label>
-    <fieldset><legend>資料</legend><div class="segments" id="growth-distribution"></div></fieldset>
-    <fieldset><legend>時間軸</legend><div class="segments" id="growth-scale"></div></fieldset>
+  <div class="wrap split">
+    <div class="side">
+      <h2>執行時間的成長曲線</h2>
+      <p>比較各結構的執行時間如何隨資料量增加。</p>
+      <div class="controls">
+        <label>操作<select id="growth-operation"></select></label>
+        <fieldset><legend>資料分布</legend><div class="segments" id="growth-distribution"></div></fieldset>
+        <fieldset><legend>時間軸刻度</legend><div class="segments" id="growth-scale"></div></fieldset>
+      </div>
+      <div class="finding"><h3>觀察</h3><p id="growth-insight" aria-live="polite"></p></div>
+    </div>
+    <figure>
+      <figcaption id="growth-title"></figcaption>
+      <div class="chart" id="growth-chart"></div>
+      <details><summary>數據表</summary><div class="table" id="growth-table"></div></details>
+      <p class="source">5 個種子的平均值。資料來源：growth_full_summary.csv</p>
+    </figure>
   </div>
-  <p class="insight" id="growth-insight" aria-live="polite"></p>
-  <div class="chart" id="growth-chart"></div>
-  <details><summary>查看數值</summary><div class="table" id="growth-table"></div></details>
 </section>
 
 <section id="selector">
-  <h2>讓程式替你選</h2>
-  <p>描述你的工作，程式會用這台電腦的校準數據估計各選項的成本，選出最低者。公式與 C++ 版本相同。</p>
-  <div class="segments large" id="selector-task"></div>
-  <div class="workbench">
-    <form class="inputs" id="selector-inputs" onsubmit="return false"></form>
-    <div class="answer">
-      <p class="pick-label">建議使用</p>
-      <p class="pick" id="selector-pick" aria-live="polite"></p>
-      <p class="pick-reason" id="selector-reason"></p>
-      <div id="selector-bars"></div>
+  <div class="wrap split">
+    <div class="side">
+      <h2>自動選擇模型</h2>
+      <p>依校準數據估計各選項的成本，選出最低者。計算方式與 C++ 實作相同。</p>
+      <fieldset><legend>工作類型</legend><div class="segments" id="selector-task"></div></fieldset>
+      <form class="inputs" id="selector-inputs" onsubmit="return false"></form>
     </div>
+    <figure>
+      <div class="decision">
+        <div><p class="label">建議選用</p><p class="pick" id="selector-pick" aria-live="polite"></p></div>
+        <p id="selector-reason"></p>
+      </div>
+      <div id="selector-bars"></div>
+      <figcaption id="selector-chart-title"></figcaption>
+      <div class="chart" id="selector-chart"></div>
+      <p class="source" id="selector-evidence"></p>
+    </figure>
   </div>
-  <h3 id="selector-chart-title"></h3>
-  <div class="chart" id="selector-chart"></div>
-  <p class="note" id="selector-evidence"></p>
 </section>
 
 <section id="binary">
-  <h2>找出原因，再把二分搜尋改快</h2>
-  <p>VTune 指出二分搜尋慢在兩件事：CPU 猜錯下一步要往左還是往右，以及等待記憶體。「無分支」不再讓 CPU 猜測；「Eytzinger」再把資料重新排列，減少等待。</p>
-  <p class="insight" id="binary-insight" aria-live="polite"></p>
-  <div class="chart" id="binary-chart"></div>
-  <details><summary>查看數值</summary><div class="table" id="binary-table"></div></details>
-  <h3>時間損失在哪裡</h3>
-  <div class="controls"><fieldset><legend>資料量</legend><div class="segments" id="vtune-size"></div></fieldset></div>
-  <div class="pair" id="vtune-bars"></div>
-  <p class="note">佔 CPU 管線的比例，取自 VTune 的取樣估計（單一種子）。兩項之外還有其他損失，不會加總為 100%。</p>
+  <div class="wrap split">
+    <div class="side">
+      <h2>二分搜尋的瓶頸分析與改良</h2>
+      <p>VTune 顯示原版的主要損失是分支預測錯誤，資料量超出快取後還須等待記憶體。</p>
+      <dl class="methods">
+        <dt>無分支</dt><dd>以條件搬移取代條件跳躍，消除分支預測錯誤。</dd>
+        <dt>Eytzinger</dt><dd>再將資料依搜尋樹的層序排列，並預取後續節點，減少記憶體等待。</dd>
+      </dl>
+      <div class="finding"><h3>觀察</h3><p id="binary-insight" aria-live="polite"></p></div>
+    </div>
+    <div>
+      <figure>
+        <figcaption>查詢 10 萬次的時間<small>隨機資料</small></figcaption>
+        <div class="chart" id="binary-chart"></div>
+        <details><summary>數據表</summary><div class="table" id="binary-table"></div></details>
+        <p class="source">5 個種子的平均值。資料來源：search_variants_summary.csv</p>
+      </figure>
+      <figure>
+        <div class="figure-head"><figcaption>CPU 管線損失<small>佔全部管線容量的比例</small></figcaption><div class="segments" id="vtune-size" role="group" aria-label="資料量"></div></div>
+        <div class="pair" id="vtune-bars"></div>
+        <p class="source">VTune 取樣估計，單一種子。另有其他類型的損失，兩項合計不等於 100%。</p>
+      </figure>
+    </div>
+  </div>
 </section>
 
 <section id="dynamic">
-  <h2>資料一直在變，該用哪一種？</h2>
-  <p>先建立 N 筆資料，再混合執行查詢、更新（插入與刪除各半）與範圍查詢（平均涵蓋 100 個鍵）。</p>
-  <div class="controls">
-    <fieldset><legend>工作負載</legend><div class="segments" id="dynamic-workload"></div></fieldset>
-    <label class="check"><input type="checkbox" id="dynamic-baseline">加上標準函式庫</label>
+  <div class="wrap split">
+    <div class="side">
+      <h2>動態工作負載</h2>
+      <p>建立 N 筆資料後，混合執行單鍵查詢、更新（插入與刪除各半）與範圍查詢（平均涵蓋 100 個鍵）。</p>
+      <div class="controls">
+        <label>操作比例<select id="dynamic-workload"></select></label>
+        <label class="check"><input type="checkbox" id="dynamic-baseline">顯示標準函式庫對照組</label>
+      </div>
+      <div class="finding"><h3>觀察</h3><p id="dynamic-insight" aria-live="polite"></p></div>
+    </div>
+    <figure>
+      <figcaption id="dynamic-title"></figcaption>
+      <div class="chart" id="dynamic-chart"></div>
+      <details><summary>數據表</summary><div class="table" id="dynamic-table"></div></details>
+      <p class="source">5 個種子的平均值。資料來源：dynamic_workload.csv</p>
+    </figure>
   </div>
-  <p class="insight" id="dynamic-insight" aria-live="polite"></p>
-  <div class="chart" id="dynamic-chart"></div>
-  <details><summary>查看數值</summary><div class="table" id="dynamic-table"></div></details>
 </section>
 </main>
 
 <footer>
-  <h2>怎麼看這些數字</h2>
-  <ul>
-    <li>每個點是 5 個隨機種子的平均；提示中的範圍為種子間的最小與最大值。</li>
-    <li>線性搜尋的時間為 32 次查詢的總和，索引查詢與二分搜尋為 10 萬次的總和。</li>
-    <li>差距在兩成以內時，不判定高下。</li>
-    <li>只在一台筆電上測試，換一台電腦，倍率甚至排名都可能不同。</li>
-    <li>各區塊在不同時段量測，不宜跨區塊比較數值。</li>
-  </ul>
+  <div class="wrap">
+    <h2>量測說明</h2>
+    <ul>
+      <li>所有數值皆為預先量測的結果，本頁不會重新計時。</li>
+      <li>線性搜尋為 32 次查詢的總時間，索引查詢與二分搜尋為 10 萬次。</li>
+      <li>差距在兩成以內者不判定優劣。</li>
+      <li>結果來自單一筆電，其他硬體上的倍率與排名可能不同。</li>
+      <li>各章節於不同時段量測，不宜跨章節比較數值。</li>
+    </ul>
+    <div class="author">
+      <h2>製作者聲明</h2>
+      <p>本網頁為 C++ 專題「資料結構與演算法效能評測」的成果展示，由杜孟桓製作。內容供專題評審與學術交流參考，引用時請註明出處。</p>
+      <p>© 2026 杜孟桓</p>
+    </div>
+  </div>
 </footer>
 <div class="tip" id="tip" role="status" hidden></div>
 <script>const DATA = /*{{DATA}}*/null;</script>
