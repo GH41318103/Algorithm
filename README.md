@@ -20,6 +20,7 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 - `benchmark_results.csv`：每個種子的中位數
 - `benchmark_results_summary.csv`：各種子中位數的平均、最小與最大值
 - `time_*.png`、`memory.png`、`energy.png`、`energy_3d.png`：圖表（後兩者只在有能量資料時產生）
+- `growth_3d_*.png`：3D 成長曲線，每種分布一張（需要至少 3 種資料量）
 
 ## 檔案結構
 
@@ -35,6 +36,11 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 | 6. 陣列二分搜尋 | `binary_search` |
 | 7. 快速排序 | `quick_sort` |
 | 8. 合併排序 | `merge_sort` |
+
+| 自動選擇 | 職責 |
+| :--- | :--- |
+| `algorithm_selector` | 抽樣判斷資料特徵，依校準數據選擇演算法 |
+| `auto_select`（只有 .cpp） | 校準與驗證用的獨立程式 |
 
 | 測試框架 | 職責 |
 | :--- | :--- |
@@ -100,6 +106,26 @@ python tools\plot_results.py dowlond\energy_summary.csv --output-dir dowlond\ene
 - **比較演算法時以 `cpu_package_energy_j` 為主。** 淨能量取決於閒置功率的估計，背景負載變動時會明顯偏差，甚至為負值。在 i7-12700H 上以 100 萬筆隨機資料重測兩輪（雜湊表與兩種排序），未扣除的能量相差 1–19%，淨能量最多差到約 2 倍。能量圖因此使用未扣除的能量。
 - `energy_3d.png` 只有白點是實測值，曲面是點與點之間的內插，適合看整體起伏；要讀數值或比較請用 `energy.png`。
 - 還原輸入等準備工作依時間比例排除，並假設其功率與操作本身相同。
+
+## 自動選擇演算法
+
+```powershell
+.\build\auto_select.exe calibrate --energy    # 量測這台電腦的成本與功率，約 4 分鐘
+.\build\auto_select.exe evaluate              # 驗證時間，約 3 分鐘
+.\build\auto_select.exe evaluate --energy     # 驗證能量，約 5 分鐘
+python tools\plot_selection.py                # 繪製驗證結果
+```
+
+結果存於 `dowlond/selector_*.csv`，重跑會覆寫。換電腦或編譯設定時必須重新校準。在程式中使用：
+
+```cpp
+const CostModel model = CostModel::load("dowlond/selector_calibration.csv");
+auto_sort(data, model);                                      // 選擇排序法並排序
+AutoIndex index(data, 300000, model, Objective::Energy);     // 預期查詢 30 萬次，以省電為目標
+index.contains(key);
+```
+
+方法、驗證結果與限制見 [report.md](report.md) 第 9 節。
 
 ## 解讀結果時請注意
 

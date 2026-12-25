@@ -1,42 +1,58 @@
-Start testing: Dec 24 21:06 台北標準時間
+Start testing: Dec 25 10:45 台北標準時間
 ----------------------------------------------------------
-1/7 Testing: linear
-1/7 Test: linear
+1/8 Testing: linear
+1/8 Test: linear
 Command: "D:/Algorithm/build/unit_tests.exe" "linear"
 Directory: D:/Algorithm/build
-"linear" start time: Dec 24 21:06 台北標準時間
+"linear" start time: Dec 25 10:45 台北標準時間
 Output:
 ----------------------------------------------------------
 [ OK ] linear
 <end of output>
-Test time =   0.18 sec
+Test time =   0.04 sec
 ----------------------------------------------------------
 Test Passed.
-"linear" end time: Dec 24 21:06 台北標準時間
+"linear" end time: Dec 25 10:45 台北標準時間
 "linear" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-4/7 Testing: memory_pool
-4/7 Test: memory_pool
+4/8 Testing: memory_pool
+4/8 Test: memory_pool
 Command: "D:/Algorithm/build/unit_tests.exe" "memory_pool"
 Directory: D:/Algorithm/build
-"memory_pool" start time: Dec 24 21:06 台北標準時間
+"memory_pool" start time: Dec 25 10:45 台北標準時間
 Output:
 ----------------------------------------------------------
 [ OK ] memory_pool
 <end of output>
-Test time =   0.02 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"memory_pool" end time: Dec 24 21:06 台北標準時間
+"memory_pool" end time: Dec 25 10:45 台北標準時間
 "memory_pool" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-3/7 Testing: sort
-3/7 Test: sort
+7/8 Testing: options
+7/8 Test: options
+Command: "D:/Algorithm/build/unit_tests.exe" "options"
+Directory: D:/Algorithm/build
+"options" start time: Dec 25 10:45 台北標準時間
+Output:
+----------------------------------------------------------
+[ OK ] options
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"options" end time: Dec 25 10:45 台北標準時間
+"options" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/8 Testing: sort
+3/8 Test: sort
 Command: "D:/Algorithm/build/unit_tests.exe" "sort"
 Directory: D:/Algorithm/build
-"sort" start time: Dec 24 21:06 台北標準時間
+"sort" start time: Dec 25 10:45 台北標準時間
 Output:
 ----------------------------------------------------------
 [ OK ] sort
@@ -44,31 +60,15 @@ Output:
 Test time =   0.03 sec
 ----------------------------------------------------------
 Test Passed.
-"sort" end time: Dec 24 21:06 台北標準時間
+"sort" end time: Dec 25 10:45 台北標準時間
 "sort" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-7/7 Testing: options
-7/7 Test: options
-Command: "D:/Algorithm/build/unit_tests.exe" "options"
-Directory: D:/Algorithm/build
-"options" start time: Dec 24 21:06 台北標準時間
-Output:
-----------------------------------------------------------
-[ OK ] options
-<end of output>
-Test time =   0.02 sec
-----------------------------------------------------------
-Test Passed.
-"options" end time: Dec 24 21:06 台北標準時間
-"options" time elapsed: 00:00:00
-----------------------------------------------------------
-
-5/7 Testing: data_generator
-5/7 Test: data_generator
+5/8 Testing: data_generator
+5/8 Test: data_generator
 Command: "D:/Algorithm/build/unit_tests.exe" "data_generator"
 Directory: D:/Algorithm/build
-"data_generator" start time: Dec 24 21:06 台北標準時間
+"data_generator" start time: Dec 25 10:45 台北標準時間
 Output:
 ----------------------------------------------------------
 [ OK ] data_generator
@@ -76,15 +76,15 @@ Output:
 Test time =   0.04 sec
 ----------------------------------------------------------
 Test Passed.
-"data_generator" end time: Dec 24 21:06 台北標準時間
+"data_generator" end time: Dec 25 10:45 台北標準時間
 "data_generator" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-6/7 Testing: runner
-6/7 Test: runner
+6/8 Testing: runner
+6/8 Test: runner
 Command: "D:/Algorithm/build/unit_tests.exe" "runner"
 Directory: D:/Algorithm/build
-"runner" start time: Dec 24 21:06 台北標準時間
+"runner" start time: Dec 25 10:45 台北標準時間
 Output:
 ----------------------------------------------------------
 [1/12] size=1 random seed=42
@@ -101,18 +101,18 @@ Output:
 [12/12] size=500 highly_duplicate seed=100
 [ OK ] runner
 <end of output>
-Test time =   0.09 sec
+Test time =   0.08 sec
 ----------------------------------------------------------
 Test Passed.
-"runner" end time: Dec 24 21:06 台北標準時間
+"runner" end time: Dec 25 10:45 台北標準時間
 "runner" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-2/7 Testing: search
-2/7 Test: search
+2/8 Testing: search
+2/8 Test: search
 Command: "D:/Algorithm/build/unit_tests.exe" "search"
 Directory: D:/Algorithm/build
-"search" start time: Dec 24 21:06 台北標準時間
+"search" start time: Dec 25 10:45 台北標準時間
 Output:
 ----------------------------------------------------------
 [ OK ] search
@@ -120,8 +120,24 @@ Output:
 Test time =   0.15 sec
 ----------------------------------------------------------
 Test Passed.
-"search" end time: Dec 24 21:06 台北標準時間
+"search" end time: Dec 25 10:45 台北標準時間
 "search" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Dec 24 21:06 台北標準時間
+8/8 Testing: selector
+8/8 Test: selector
+Command: "D:/Algorithm/build/unit_tests.exe" "selector"
+Directory: D:/Algorithm/build
+"selector" start time: Dec 25 10:45 台北標準時間
+Output:
+----------------------------------------------------------
+[ OK ] selector
+<end of output>
+Test time =   1.30 sec
+----------------------------------------------------------
+Test Passed.
+"selector" end time: Dec 25 10:45 台北標準時間
+"selector" time elapsed: 00:00:01
+----------------------------------------------------------
+
+End testing: Dec 25 10:45 台北標準時間

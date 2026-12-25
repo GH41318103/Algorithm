@@ -152,6 +152,19 @@ benchmark/fast:
 .PHONY : benchmark/fast
 
 #=============================================================================
+# Target rules for targets named auto_select
+
+# Build rule for target.
+auto_select: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 auto_select
+.PHONY : auto_select
+
+# fast build rule for target.
+auto_select/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\auto_select.dir\build.make CMakeFiles/auto_select.dir/build
+.PHONY : auto_select/fast
+
+#=============================================================================
 # Target rules for targets named unit_tests
 
 # Build rule for target.
@@ -163,6 +176,30 @@ unit_tests: cmake_check_build_system
 unit_tests/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\unit_tests.dir\build.make CMakeFiles/unit_tests.dir/build
 .PHONY : unit_tests/fast
+
+src/algorithm_selector.obj: src/algorithm_selector.cpp.obj
+.PHONY : src/algorithm_selector.obj
+
+# target to build an object file
+src/algorithm_selector.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj
+.PHONY : src/algorithm_selector.cpp.obj
+
+src/algorithm_selector.i: src/algorithm_selector.cpp.i
+.PHONY : src/algorithm_selector.i
+
+# target to preprocess a source file
+src/algorithm_selector.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.i
+.PHONY : src/algorithm_selector.cpp.i
+
+src/algorithm_selector.s: src/algorithm_selector.cpp.s
+.PHONY : src/algorithm_selector.s
+
+# target to generate assembly for a file
+src/algorithm_selector.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.s
+.PHONY : src/algorithm_selector.cpp.s
 
 src/array_list.obj: src/array_list.cpp.obj
 .PHONY : src/array_list.obj
@@ -187,6 +224,30 @@ src/array_list.s: src/array_list.cpp.s
 src/array_list.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\benchmark_core.dir\build.make CMakeFiles/benchmark_core.dir/src/array_list.cpp.s
 .PHONY : src/array_list.cpp.s
+
+src/auto_select.obj: src/auto_select.cpp.obj
+.PHONY : src/auto_select.obj
+
+# target to build an object file
+src/auto_select.cpp.obj:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\auto_select.dir\build.make CMakeFiles/auto_select.dir/src/auto_select.cpp.obj
+.PHONY : src/auto_select.cpp.obj
+
+src/auto_select.i: src/auto_select.cpp.i
+.PHONY : src/auto_select.i
+
+# target to preprocess a source file
+src/auto_select.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\auto_select.dir\build.make CMakeFiles/auto_select.dir/src/auto_select.cpp.i
+.PHONY : src/auto_select.cpp.i
+
+src/auto_select.s: src/auto_select.cpp.s
+.PHONY : src/auto_select.s
+
+# target to generate assembly for a file
+src/auto_select.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\auto_select.dir\build.make CMakeFiles/auto_select.dir/src/auto_select.cpp.s
+.PHONY : src/auto_select.cpp.s
 
 src/benchmark_case.obj: src/benchmark_case.cpp.obj
 .PHONY : src/benchmark_case.obj
@@ -629,12 +690,19 @@ help:
 	@echo ... edit_cache
 	@echo ... rebuild_cache
 	@echo ... test
+	@echo ... auto_select
 	@echo ... benchmark
 	@echo ... benchmark_core
 	@echo ... unit_tests
+	@echo ... src/algorithm_selector.obj
+	@echo ... src/algorithm_selector.i
+	@echo ... src/algorithm_selector.s
 	@echo ... src/array_list.obj
 	@echo ... src/array_list.i
 	@echo ... src/array_list.s
+	@echo ... src/auto_select.obj
+	@echo ... src/auto_select.i
+	@echo ... src/auto_select.s
 	@echo ... src/benchmark_case.obj
 	@echo ... src/benchmark_case.i
 	@echo ... src/benchmark_case.s

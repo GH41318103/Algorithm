@@ -8,6 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
+  "D:/Algorithm/src/algorithm_selector.cpp" "CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj" "gcc" "CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj.d"
   "D:/Algorithm/src/array_list.cpp" "CMakeFiles/benchmark_core.dir/src/array_list.cpp.obj" "gcc" "CMakeFiles/benchmark_core.dir/src/array_list.cpp.obj.d"
   "D:/Algorithm/src/benchmark_case.cpp" "CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj" "gcc" "CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj.d"
   "D:/Algorithm/src/binary_search.cpp" "CMakeFiles/benchmark_core.dir/src/binary_search.cpp.obj" "gcc" "CMakeFiles/benchmark_core.dir/src/binary_search.cpp.obj.d"

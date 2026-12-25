@@ -170,6 +170,7 @@ CMakeFiles/unit_tests.dir/test/unit_tests.cpp.obj: D:/Algorithm/test/unit_tests.
   C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/typeinfo \
   C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/unordered_map \
   C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/utility \
+  C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/variant \
   C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/vector \
   C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/x86_64-w64-mingw32/bits/atomic_word.h \
   C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/x86_64-w64-mingw32/bits/c++allocator.h \
@@ -221,6 +222,7 @@ CMakeFiles/unit_tests.dir/test/unit_tests.cpp.obj: D:/Algorithm/test/unit_tests.
   C:/mingw64/x86_64-w64-mingw32/include/vadefs.h \
   C:/mingw64/x86_64-w64-mingw32/include/wchar.h \
   C:/mingw64/x86_64-w64-mingw32/include/wctype.h \
+  D:/Algorithm/head/algorithm_selector.h \
   D:/Algorithm/head/array_list.h \
   D:/Algorithm/head/benchmark_case.h \
   D:/Algorithm/head/binary_search.h \
@@ -275,6 +277,8 @@ C:/mingw64/x86_64-w64-mingw32/include/limits.h:
 C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/bits/ptr_traits.h:
 
 C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/bits/algorithmfwd.h:
+
+D:/Algorithm/head/algorithm_selector.h:
 
 C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/type_traits:
 
@@ -617,6 +621,8 @@ C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/typeinfo:
 C:/mingw64/x86_64-w64-mingw32/include/swprintf.inl:
 
 C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/unordered_map:
+
+C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/variant:
 
 C:/mingw64/lib/gcc/x86_64-w64-mingw32/13.2.0/include/c++/vector:
 

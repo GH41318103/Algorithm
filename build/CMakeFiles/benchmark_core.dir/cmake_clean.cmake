@@ -1,4 +1,6 @@
 file(REMOVE_RECURSE
+  "CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj"
+  "CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj.d"
   "CMakeFiles/benchmark_core.dir/src/array_list.cpp.obj"
   "CMakeFiles/benchmark_core.dir/src/array_list.cpp.obj.d"
   "CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj"

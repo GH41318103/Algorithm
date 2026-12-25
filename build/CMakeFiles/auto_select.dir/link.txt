@@ -1,0 +1,3 @@
+"C:\Program Files\CMake\bin\cmake.exe" -E rm -f CMakeFiles\auto_select.dir/objects.a
+C:\mingw64\bin\ar.exe qc CMakeFiles\auto_select.dir/objects.a @CMakeFiles\auto_select.dir\objects1.rsp
+C:\mingw64\bin\c++.exe -O3 -DNDEBUG -static -Wl,--whole-archive CMakeFiles\auto_select.dir/objects.a -Wl,--no-whole-archive -o auto_select.exe -Wl,--out-implib,libauto_select.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\auto_select.dir\linkLibs.rsp

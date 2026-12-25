@@ -13,7 +13,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
 plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei", "Noto Sans CJK TC", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
@@ -260,6 +262,86 @@ def plot_energy_surface(rows, output_dir):
     print(f"已輸出 {output_dir / 'energy_3d.png'}")
 
 
+def plot_growth_curves_3d(rows, output_dir):
+    """3D 成長曲線：資料量（對數）x 演算法 x 時間（對數），每種資料分布一張圖。
+
+    曲線依第一種分布在最大資料量的時間排序，慢的放在後方以減少遮擋；各圖順序與 Z 軸相同。
+    """
+    values = defaultdict(dict)
+    for row in rows:
+        key = (row["distribution"], row["operation"], row["structure"])
+        values[key][int(row["size"])] = float(row["grand_average_ms"])
+    sizes = sorted({size for points in values.values() for size in points})
+    distributions = [d for d in DISTRIBUTIONS if any(k[0] == d for k in values)]
+    items = {k[1:] for k in values}
+    if len(sizes) < 3 or any(len(values.get((d, *item), {})) != len(sizes)
+                             for d in distributions for item in items):
+        print("略過 growth_3d_*.png：需要至少 3 種資料量，且每個組合都有資料")
+        return
+
+    items = sorted(items, key=lambda item: values[(distributions[0], *item)][sizes[-1]])
+    colors = {s: ("#3ea2ff", "#ff8a4c", "#2fe0b0")[i]
+              for i, (_, order) in enumerate(CATEGORIES.values()) for s in order}
+    x = np.log10(sizes)
+    all_heights = np.log10([v for points in values.values() for v in points.values()])
+    bottom, top = np.floor(all_heights.min()), np.ceil(all_heights.max())
+    background, ink = "#000000", "#ffffff"
+
+    for distribution in distributions:
+        figure = plt.figure(figsize=(10.5, 10.5), facecolor=background)
+        axis = figure.add_axes((-0.065, 0.025, 1.03, 0.95), projection="3d", computed_zorder=False)
+        axis.set_facecolor(background)
+        for position, item in reversed(list(enumerate(items))):  # 由後往前畫
+            points = values[(distribution, *item)]
+            heights = np.log10([points[size] for size in sizes])
+            color = colors[item[1]]
+            order = 3 * (len(items) - position)
+            outline = [(a, position, b) for a, b in zip(x, heights)]
+            axis.add_collection3d(Poly3DCollection(
+                [[(x[0], position, bottom), *outline, (x[-1], position, bottom)]],
+                facecolor=color, alpha=0.16, zorder=order))
+            axis.plot(x, [position] * len(x), heights, color=color, linewidth=2.2,
+                      marker="o", markersize=5, markeredgecolor=background,
+                      markeredgewidth=0.6, zorder=order + 1)
+
+        for pane in (axis.xaxis, axis.yaxis, axis.zaxis):
+            pane.set_pane_color((0, 0, 0, 0))
+            pane.line.set_color(ink)
+            pane._axinfo["grid"].update(color="#3a3a3a", linewidth=0.6)
+        axis.tick_params(colors=ink, labelsize=12)
+        axis.set_xlim(x[0], x[-1])
+        axis.set_ylim(-0.5, len(items) - 0.5)
+        axis.set_zlim(bottom, top)
+        shown = []  # 對數軸右端較密，略過會互相重疊的刻度
+        for size in reversed(sizes):
+            if not shown or np.log10(shown[-1] / size) > 0.28:
+                shown.append(size)
+        axis.set_xticks(np.log10(shown), [compact(size) for size in shown])
+        axis.set_yticks(range(len(items)),
+                        [f"{energy_label(o, s)}：{NAMES[s]}" for o, s in items],
+                        ha="left", va="center")
+        ticks = np.arange(bottom, top + 1)
+        axis.set_zticks(ticks, [f"{10.0 ** t:,g}" for t in ticks])
+        axis.set_xlabel("資料量 N（對數）", color=ink, labelpad=12, fontsize=13)
+        axis.set_zlabel("時間（ms，對數）", color=ink, labelpad=14, fontsize=13)
+        axis.set_box_aspect((1.8, 2.5, 1.4), zoom=1.02)
+        axis.view_init(elev=27, azim=-75)  # X 軸接近水平，上升的曲線才不會看似下降
+
+        handles = [Line2D([], [], color=colors[order[0]], linewidth=3, label=title)
+                   for title, order in CATEGORIES.values() if any(s in order for _, s in items)]
+        figure.legend(handles=handles, loc="lower center", ncols=3, frameon=False,
+                      labelcolor=ink, fontsize=13)
+        figure.suptitle(f"成長曲線：{DISTRIBUTIONS[distribution]}（N = {compact(sizes[0])} 至 "
+                        f"{compact(sizes[-1])}）", fontsize=19, color=ink, y=0.975)
+        figure.text(0.5, 0.92, "圓點為各種子的平均。"
+                    "線性搜尋與索引查詢的查詢次數不同，兩者不可直接比較。",
+                    ha="center", fontsize=13, color="#bbbbbb")
+        path = output_dir / f"growth_3d_{distribution}.png"
+        figure.savefig(path, dpi=150, facecolor=background)
+        plt.close(figure)
+        print(f"已輸出 {path}")
+
+
 def save(figure, path):
     figure.savefig(path, dpi=150, facecolor=SURFACE)
     plt.close(figure)
@@ -295,6 +377,7 @@ def main():
     plot_memory(rows, output_dir)
     plot_energy(rows, output_dir)
     plot_energy_surface(rows, output_dir)
+    plot_growth_curves_3d(rows, output_dir)
 
 
 if __name__ == "__main__":

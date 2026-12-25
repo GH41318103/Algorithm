@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 #include <limits>
@@ -12,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "algorithm_selector.h"
 #include "array_list.h"
 #include "binary_search.h"
 #include "data_generator.h"
@@ -314,6 +316,122 @@ void test_options() {
     }
 }
 
+// 人造成本：快速排序在錯位少時很慢；雜湊表建立貴、查詢便宜；紅黑樹兩者皆貴。
+std::vector<CalibrationPoint> make_calibration(double hash_watts) {
+    std::vector<CalibrationPoint> points;
+    for (bool few : {false, true}) {
+        for (double disorder : few ? std::vector<double>{1.0} : std::vector<double>{0.01, 1.0}) {
+            for (std::size_t size : {1000, 100000}) {
+                const double n = static_cast<double>(size) / 1000.0;
+                const auto add = [&](const char* s, const char* o, double ms, double watts) {
+                    points.push_back({s, o, few, disorder, size, ms, watts});
+                };
+                add("QuickSort", "sort", n * (disorder < 0.5 ? 4.0 : 1.0), 20.0);
+                add("MergeSort", "sort", n * 2.0, 20.0);
+                add("HashTable", "build", n * 10.0, hash_watts);
+                add("HashTable", "search", 0.01, hash_watts);
+                add("RedBlackTree", "build", n * 20.0, 20.0);
+                add("RedBlackTree", "search", 0.5, 20.0);
+                add("BinarySearch", "build", n * 1.0, 20.0);
+                add("BinarySearch", "search", 0.1, 20.0);
+            }
+        }
+    }
+    return points;
+}
+
+void test_selector() {
+    constexpr std::size_t kSize = 200000;
+    // 估計的錯位比例應接近產生資料時的設定
+    for (double moved : {0.0, 0.01, 0.1, 0.3}) {
+        GeneratorConfig config;
+        config.perturbation = moved;
+        double total = 0.0;
+        for (std::uint64_t seed = 1; seed <= 10; ++seed) {
+            const Values v =
+                generate_dataset(Distribution::NearlySorted, kSize, seed, 0, 0, config).values;
+            total += profile_data(v.data(), v.size()).disorder;
+        }
+        CHECK(std::abs(total / 10.0 - moved) < 0.005 + 0.1 * moved);
+    }
+    const Values random = generate_dataset(Distribution::Random, kSize, 1, 0, 0, {}).values;
+    const DataProfile shuffled = profile_data(random.data(), random.size());
+    CHECK(shuffled.disorder > 0.6 && !shuffled.few_distinct());
+    Values ordered = random;
+    std::sort(ordered.begin(), ordered.end());
+    Values mountain = ordered;
+    std::reverse(mountain.begin() + kSize / 2, mountain.end());
+    CHECK(profile_data(mountain.data(), mountain.size()).disorder < 0.01);
+    std::reverse(ordered.begin(), ordered.end());
+    CHECK(profile_data(ordered.data(), ordered.size()).disorder == 0.0);
+    Values repeated = generate_dataset(Distribution::HighlyDuplicate, kSize, 1, 0, 0, {}).values;
+    CHECK(profile_data(repeated.data(), repeated.size()).few_distinct());
+    std::sort(repeated.begin(), repeated.end());
+
+    const CostModel model(make_calibration(20.0));
+    const DataProfile messy{10000, 1.0, 1.0};
+    // 校準點之間以對數內插：1 與 100 的中點為 10
+    CHECK(std::abs(model.estimate("QuickSort", "sort", messy, Objective::Time) - 10.0) < 1e-9);
+    CHECK(std::abs(model.estimate("QuickSort", "sort", messy, Objective::Energy) - 200.0) < 1e-6);
+    CHECK(std::abs(model.estimate("QuickSort", "sort", {1000000, 1.0, 1.0}, Objective::Time) -
+                   1000.0) < 1e-6);  // 外插
+    CHECK(std::abs(model.estimate("QuickSort", "sort", {1000, 0.1, 1.0}, Objective::Time) - 2.0) <
+          1e-9);
+    CHECK(model.choose_sort(messy).structure == "QuickSort");
+    CHECK(model.choose_sort({10000, 0.0, 1.0}).structure == "MergeSort");
+    CHECK(model.choose_sort({10000, 1.0, 0.1}).structure == "QuickSort");
+    // 已排序的重複資料仍應避開快速排序
+    CHECK(model.choose_sort(profile_data(repeated.data(), repeated.size())).structure ==
+          "MergeSort");
+    // 平衡點：(100 - 10) / (0.1 - 0.01) = 1000 次查詢
+    CHECK(model.choose_index(messy, 990).structure == "BinarySearch");
+    CHECK(model.choose_index(messy, 1010).structure == "HashTable");
+    // 雜湊表功率加倍時，能量目標的平衡點延後為 (200 - 10) / (0.1 - 0.02) = 2375
+    const CostModel hungry(make_calibration(40.0));
+    CHECK(hungry.choose_index(messy, 2000).structure == "HashTable");
+    CHECK(hungry.choose_index(messy, 2000, Objective::Energy).structure == "BinarySearch");
+    CHECK(hungry.choose_index(messy, 2500, Objective::Energy).structure == "HashTable");
+
+    for (const Values& input : make_inputs()) {
+        Values expected = input;
+        std::sort(expected.begin(), expected.end());
+        Values data = input;
+        auto_sort(data, model);
+        CHECK(data == expected);
+        for (double queries : {0.0, 1e9}) {
+            const AutoIndex index(input, queries, model);
+            CHECK(std::all_of(input.begin(), input.end(),
+                              [&](std::int64_t v) { return index.contains(v); }));
+            CHECK(index.contains(987654321) ==
+                  std::binary_search(expected.begin(), expected.end(), 987654321));
+        }
+    }
+
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "algorithm_selector_test.csv";
+    model.save(path);
+    CHECK(std::abs(CostModel::load(path).estimate("MergeSort", "sort", messy, Objective::Energy) -
+                   400.0) < 1e-4);
+    std::filesystem::remove(path);
+
+    const auto rejected = [](const std::function<void()>& action) {
+        try {
+            action();
+        } catch (const std::invalid_argument&) {
+            return true;
+        }
+        return false;
+    };
+    std::vector<CalibrationPoint> broken = make_calibration(20.0);
+    broken.erase(broken.begin());  // 2 x 2 格點缺一角
+    CHECK(rejected([&] { CostModel incomplete(broken); }));
+    CHECK(rejected([] { CostModel empty(std::vector<CalibrationPoint>{}); }));
+    CHECK(rejected([&] { model.choose_index(messy, -1.0); }));
+    CHECK(rejected([&] {
+        CostModel(make_calibration(0.0)).choose_index(messy, 1.0, Objective::Energy);
+    }));
+}
+
 }  // namespace
 
 // 用法：unit_tests [測試名稱]；不給名稱則執行全部。
@@ -327,6 +445,7 @@ int main(int argc, char* argv[]) {
         {"data_generator", test_data_generator},
         {"runner", test_runner_and_statistics},
         {"options", test_options},
+        {"selector", test_selector},
     };
     const std::string selected = argc > 1 ? argv[1] : "";
     std::size_t executed = 0;

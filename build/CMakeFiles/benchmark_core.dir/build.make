@@ -191,11 +191,26 @@ CMakeFiles/benchmark_core.dir/src/merge_sort.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/benchmark_core.dir/src/merge_sort.cpp.s"
 	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S D:\Algorithm\src\merge_sort.cpp -o CMakeFiles\benchmark_core.dir\src\merge_sort.cpp.s
 
+CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj: CMakeFiles/benchmark_core.dir/flags.make
+CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj: CMakeFiles/benchmark_core.dir/includes_CXX.rsp
+CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj: D:/Algorithm/src/algorithm_selector.cpp
+CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj: CMakeFiles/benchmark_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj"
+	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj -MF CMakeFiles\benchmark_core.dir\src\algorithm_selector.cpp.obj.d -o CMakeFiles\benchmark_core.dir\src\algorithm_selector.cpp.obj -c D:\Algorithm\src\algorithm_selector.cpp
+
+CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.i"
+	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E D:\Algorithm\src\algorithm_selector.cpp > CMakeFiles\benchmark_core.dir\src\algorithm_selector.cpp.i
+
+CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.s"
+	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S D:\Algorithm\src\algorithm_selector.cpp -o CMakeFiles\benchmark_core.dir\src\algorithm_selector.cpp.s
+
 CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj: CMakeFiles/benchmark_core.dir/flags.make
 CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj: CMakeFiles/benchmark_core.dir/includes_CXX.rsp
 CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj: D:/Algorithm/src/memory_pool.cpp
 CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj: CMakeFiles/benchmark_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj"
 	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj -MF CMakeFiles\benchmark_core.dir\src\memory_pool.cpp.obj.d -o CMakeFiles\benchmark_core.dir\src\memory_pool.cpp.obj -c D:\Algorithm\src\memory_pool.cpp
 
 CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.i: cmake_force
@@ -210,7 +225,7 @@ CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj: CMakeFiles/benchmark_c
 CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj: CMakeFiles/benchmark_core.dir/includes_CXX.rsp
 CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj: D:/Algorithm/src/data_generator.cpp
 CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj: CMakeFiles/benchmark_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj"
 	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj -MF CMakeFiles\benchmark_core.dir\src\data_generator.cpp.obj.d -o CMakeFiles\benchmark_core.dir\src\data_generator.cpp.obj -c D:\Algorithm\src\data_generator.cpp
 
 CMakeFiles/benchmark_core.dir/src/data_generator.cpp.i: cmake_force
@@ -225,7 +240,7 @@ CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj: CMakeFiles/benchmark_c
 CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj: CMakeFiles/benchmark_core.dir/includes_CXX.rsp
 CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj: D:/Algorithm/src/benchmark_case.cpp
 CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj: CMakeFiles/benchmark_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj"
 	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj -MF CMakeFiles\benchmark_core.dir\src\benchmark_case.cpp.obj.d -o CMakeFiles\benchmark_core.dir\src\benchmark_case.cpp.obj -c D:\Algorithm\src\benchmark_case.cpp
 
 CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.i: cmake_force
@@ -240,7 +255,7 @@ CMakeFiles/benchmark_core.dir/src/test_runner.cpp.obj: CMakeFiles/benchmark_core
 CMakeFiles/benchmark_core.dir/src/test_runner.cpp.obj: CMakeFiles/benchmark_core.dir/includes_CXX.rsp
 CMakeFiles/benchmark_core.dir/src/test_runner.cpp.obj: D:/Algorithm/src/test_runner.cpp
 CMakeFiles/benchmark_core.dir/src/test_runner.cpp.obj: CMakeFiles/benchmark_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/benchmark_core.dir/src/test_runner.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/benchmark_core.dir/src/test_runner.cpp.obj"
 	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/benchmark_core.dir/src/test_runner.cpp.obj -MF CMakeFiles\benchmark_core.dir\src\test_runner.cpp.obj.d -o CMakeFiles\benchmark_core.dir\src\test_runner.cpp.obj -c D:\Algorithm\src\test_runner.cpp
 
 CMakeFiles/benchmark_core.dir/src/test_runner.cpp.i: cmake_force
@@ -255,7 +270,7 @@ CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.obj: CMakeFiles/benchmark_core.
 CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.obj: CMakeFiles/benchmark_core.dir/includes_CXX.rsp
 CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.obj: D:/Algorithm/src/csv_writer.cpp
 CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.obj: CMakeFiles/benchmark_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.obj"
 	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.obj -MF CMakeFiles\benchmark_core.dir\src\csv_writer.cpp.obj.d -o CMakeFiles\benchmark_core.dir\src\csv_writer.cpp.obj -c D:\Algorithm\src\csv_writer.cpp
 
 CMakeFiles/benchmark_core.dir/src/csv_writer.cpp.i: cmake_force
@@ -270,7 +285,7 @@ CMakeFiles/benchmark_core.dir/src/options.cpp.obj: CMakeFiles/benchmark_core.dir
 CMakeFiles/benchmark_core.dir/src/options.cpp.obj: CMakeFiles/benchmark_core.dir/includes_CXX.rsp
 CMakeFiles/benchmark_core.dir/src/options.cpp.obj: D:/Algorithm/src/options.cpp
 CMakeFiles/benchmark_core.dir/src/options.cpp.obj: CMakeFiles/benchmark_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object CMakeFiles/benchmark_core.dir/src/options.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/benchmark_core.dir/src/options.cpp.obj"
 	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/benchmark_core.dir/src/options.cpp.obj -MF CMakeFiles\benchmark_core.dir\src\options.cpp.obj.d -o CMakeFiles\benchmark_core.dir\src\options.cpp.obj -c D:\Algorithm\src\options.cpp
 
 CMakeFiles/benchmark_core.dir/src/options.cpp.i: cmake_force
@@ -285,7 +300,7 @@ CMakeFiles/benchmark_core.dir/src/platform.cpp.obj: CMakeFiles/benchmark_core.di
 CMakeFiles/benchmark_core.dir/src/platform.cpp.obj: CMakeFiles/benchmark_core.dir/includes_CXX.rsp
 CMakeFiles/benchmark_core.dir/src/platform.cpp.obj: D:/Algorithm/src/platform.cpp
 CMakeFiles/benchmark_core.dir/src/platform.cpp.obj: CMakeFiles/benchmark_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/benchmark_core.dir/src/platform.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building CXX object CMakeFiles/benchmark_core.dir/src/platform.cpp.obj"
 	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/benchmark_core.dir/src/platform.cpp.obj -MF CMakeFiles\benchmark_core.dir\src\platform.cpp.obj.d -o CMakeFiles\benchmark_core.dir\src\platform.cpp.obj -c D:\Algorithm\src\platform.cpp
 
 CMakeFiles/benchmark_core.dir/src/platform.cpp.i: cmake_force
@@ -300,7 +315,7 @@ CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj: CMakeFiles/benchmark_cor
 CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj: CMakeFiles/benchmark_core.dir/includes_CXX.rsp
 CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj: D:/Algorithm/src/energy_meter.cpp
 CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj: CMakeFiles/benchmark_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building CXX object CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Building CXX object CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj"
 	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj -MF CMakeFiles\benchmark_core.dir\src\energy_meter.cpp.obj.d -o CMakeFiles\benchmark_core.dir\src\energy_meter.cpp.obj -c D:\Algorithm\src\energy_meter.cpp
 
 CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.i: cmake_force
@@ -315,7 +330,7 @@ CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj: CMakeFiles/benchmark_cor
 CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj: CMakeFiles/benchmark_core.dir/includes_CXX.rsp
 CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj: D:/Algorithm/src/vtune_marker.cpp
 CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj: CMakeFiles/benchmark_core.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Building CXX object CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_18) "Building CXX object CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj"
 	C:\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj -MF CMakeFiles\benchmark_core.dir\src\vtune_marker.cpp.obj.d -o CMakeFiles\benchmark_core.dir\src\vtune_marker.cpp.obj -c D:\Algorithm\src\vtune_marker.cpp
 
 CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.i: cmake_force
@@ -336,6 +351,7 @@ benchmark_core_OBJECTS = \
 "CMakeFiles/benchmark_core.dir/src/binary_search.cpp.obj" \
 "CMakeFiles/benchmark_core.dir/src/quick_sort.cpp.obj" \
 "CMakeFiles/benchmark_core.dir/src/merge_sort.cpp.obj" \
+"CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj" \
 "CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj" \
 "CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj" \
 "CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj" \
@@ -357,6 +373,7 @@ libbenchmark_core.a: CMakeFiles/benchmark_core.dir/src/red_black_tree.cpp.obj
 libbenchmark_core.a: CMakeFiles/benchmark_core.dir/src/binary_search.cpp.obj
 libbenchmark_core.a: CMakeFiles/benchmark_core.dir/src/quick_sort.cpp.obj
 libbenchmark_core.a: CMakeFiles/benchmark_core.dir/src/merge_sort.cpp.obj
+libbenchmark_core.a: CMakeFiles/benchmark_core.dir/src/algorithm_selector.cpp.obj
 libbenchmark_core.a: CMakeFiles/benchmark_core.dir/src/memory_pool.cpp.obj
 libbenchmark_core.a: CMakeFiles/benchmark_core.dir/src/data_generator.cpp.obj
 libbenchmark_core.a: CMakeFiles/benchmark_core.dir/src/benchmark_case.cpp.obj
@@ -368,7 +385,7 @@ libbenchmark_core.a: CMakeFiles/benchmark_core.dir/src/energy_meter.cpp.obj
 libbenchmark_core.a: CMakeFiles/benchmark_core.dir/src/vtune_marker.cpp.obj
 libbenchmark_core.a: CMakeFiles/benchmark_core.dir/build.make
 libbenchmark_core.a: CMakeFiles/benchmark_core.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_18) "Linking CXX static library libbenchmark_core.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=D:\Algorithm\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_19) "Linking CXX static library libbenchmark_core.a"
 	$(CMAKE_COMMAND) -P CMakeFiles\benchmark_core.dir\cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles\benchmark_core.dir\link.txt --verbose=$(VERBOSE)
 

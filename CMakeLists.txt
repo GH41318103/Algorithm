@@ -24,6 +24,8 @@ add_library(benchmark_core STATIC
     # 7-8 排序
     src/quick_sort.cpp
     src/merge_sort.cpp
+    # 自動選擇
+    src/algorithm_selector.cpp
     # 測試框架
     src/memory_pool.cpp
     src/data_generator.cpp
@@ -69,10 +71,13 @@ endif()
 add_executable(benchmark src/main.cpp)
 target_link_libraries(benchmark PRIVATE benchmark_core)
 
+add_executable(auto_select src/auto_select.cpp)
+target_link_libraries(auto_select PRIVATE benchmark_core)
+
 enable_testing()
 add_executable(unit_tests test/unit_tests.cpp)
 target_link_libraries(unit_tests PRIVATE benchmark_core)
 # 各組互相獨立，可用 ctest -j 平行執行
-foreach(group linear search sort memory_pool data_generator runner options)
+foreach(group linear search sort memory_pool data_generator runner options selector)
     add_test(NAME ${group} COMMAND unit_tests ${group})
 endforeach()

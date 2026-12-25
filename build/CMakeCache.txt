@@ -254,9 +254,6 @@ CMAKE_TAPI:FILEPATH=CMAKE_TAPI-NOTFOUND
 // Studio IDE projects all commands are done without /nologo.
 CMAKE_VERBOSE_MAKEFILE:BOOL=FALSE
 
-//VTune 安裝目錄
-VTUNE_DIR:PATH=C:/Program Files (x86)/Intel/oneAPI/vtune/2026.4
-
 
 ########################
 # INTERNAL cache entries
