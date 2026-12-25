@@ -114,6 +114,35 @@
 
 小資料量下的主要排名大致相同，但建立索引例外：10 萬筆隨機資料時，雜湊表（2.6 ms）明顯快於排序陣列（4.5 ms），到 500 萬筆才反轉。圖表見 [time_linear.png](dowlond/time_linear.png)、[time_search.png](dowlond/time_search.png)、[time_sort.png](dowlond/time_sort.png)。
 
+### 3.3 2 萬到 500 萬筆的 3D 成長曲線
+
+前兩小節的數據來自不同時段，且缺少 10 萬到 100 萬筆。因此另外在同一次執行中測試 10 個資料量，讓整條曲線可以連貫比較。隨機資料的首尾結果如下（ms，資料量增為 250 倍）：
+
+| 操作 | 複雜度 | 2 萬 | 500 萬 | 理論 | 實測 |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| 快速排序 | O(N log N) | 0.99 | 338 | 389 | 341 |
+| 合併排序 | O(N log N) | 1.31 | 468 | 389 | 358 |
+| 雜湊表查詢 | O(1) | 1.31 | 2.47 | 1.0 | 1.9 |
+| 二分搜尋 | O(log N) | 7.08 | 21.0 | 1.6 | 3.0 |
+| 紅黑樹查詢 | O(log N) | 8.50 | 71.9 | 1.6 | 8.5 |
+| 紅黑樹建立 | O(N log N) | 1.78 | 2,961 | 389 | 1,662 |
+| 鏈結串列走訪 | O(N) | 0.0255 | 6.96 | 250 | 273 |
+| 陣列走訪 | O(N) | 0.0025 | 1.50 | 250 | 608 |
+
+- **排序仍接近理論。** 即使資料量增為 250 倍，兩種排序的倍率仍略低於 O(N log N) 的預測。
+- **紅黑樹偏離理論最多。** 查詢增為 8.5 倍，是理論值的 5.4 倍；建立增為約 1,660 倍，是理論值的 4.3 倍。建立的部分與第 5 節的記憶體存取分析一致，查詢則未做 VTune 分析。
+- **陣列走訪在 200 萬筆後變陡。** 可能是資料超出快取，尚未驗證。
+
+以下三張圖的演算法順序與時間軸相同，可以互相對照。3D 圖適合觀察趨勢；要比較數值，請看表格或 `growth_full_summary.csv`。
+
+![隨機資料的 3D 成長曲線](dowlond/growth_full_charts/growth_3d_random.png)
+
+![近乎已排序資料的 3D 成長曲線](dowlond/growth_full_charts/growth_3d_nearly_sorted.png)
+
+![高重複資料的 3D 成長曲線](dowlond/growth_full_charts/growth_3d_highly_duplicate.png)
+
+近乎已排序與高重複資料在 300 萬筆處略為凸起，可能與當時的系統狀態有關，不宜視為演算法的特性（見第 10 節）。
+
 ## 4. 兩項補充實驗
 
 ### 4.1 快速排序何時退化
@@ -256,7 +285,8 @@
 
 - **只在一台筆電上測試。** 其他 CPU 的快取大小與頻率不同，倍率會改變。
 - **500 萬筆的種子差異較大。** 隨機資料多在 12–47%，連不受內容影響的陣列建立也有 16%，表示有環境變動，原因尚未查明。隨機與近乎已排序資料測過兩次，平均相差在 13% 以內，本報告採用第二次。
-- **500 萬筆與 100 萬至 400 萬筆在不同時段測試，** 曲線最後一段的斜率不宜過度解讀。
+- **500 萬筆與 100 萬至 400 萬筆在不同時段測試，** 3.1 節曲線最後一段的斜率不宜過度解讀。
+- **3.3 節的曲線在 300 萬筆處有凸起。** 近乎已排序與高重複資料在這一級偏慢，重測後仍然如此；但重測時，隨機資料的部分操作也變慢，因此推測是系統狀態所致，原因尚未查明。圖中採用原始數據。3.3 節與前兩小節是不同次的測試，同一項目的數值會略有出入。
 - **能量的精確度有限。** 讀數包含背景程式，多數項目的種子差異為 15–45%，少數達 85–89%。高重複資料的第一次測試受到干擾，本報告採用重測結果。扣除閒置後的淨能量重現性不佳，因此未採用。DRAM 能量無法量測，因為這台電腦的讀數一直為 0。
 - **只有紅黑樹的建立做過 VTune 對照分析，** 其他與快取有關的解釋都是推測。
 
@@ -267,6 +297,7 @@
 | 2 萬至 10 萬筆 | `benchmark_results_summary.csv` |
 | 100 萬至 400 萬筆 | `growth_summary.csv` |
 | 500 萬筆 | `large_merged_summary.csv`（第一次：`large_summary.csv`；重測：`large_rerun_summary.csv`） |
+| 2 萬至 500 萬筆（3D 圖） | `growth_full_summary.csv`（300 萬筆重測：`growth_full_rerun3m_summary.csv`） |
 | 快速排序退化 | `pivot_first_summary.csv`、`pivot_median3_summary.csv` |
 | 節點散落 | `scattered_summary.csv` |
 | 能量 | `energy_merged_summary.csv`（第一次：`energy_summary.csv`；重測：`energy_rerun_summary.csv`） |
@@ -277,6 +308,7 @@
 ```powershell
 .\build\benchmark.exe
 .\build\benchmark.exe --sizes 1000000,2000000,3000000,4000000,5000000 --output dowlond\repro_growth.csv
+.\build\benchmark.exe --sizes 20000,50000,100000,200000,500000,1000000,2000000,3000000,4000000,5000000 --output dowlond\repro_growth_full.csv
 .\build\benchmark.exe --energy --sizes 1000000 --output dowlond\repro_energy.csv
 ```
 

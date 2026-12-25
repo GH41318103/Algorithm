@@ -20,6 +20,7 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 - `benchmark_results.csv`：每個種子的中位數
 - `benchmark_results_summary.csv`：各種子中位數的平均、最小與最大值
 - `time_*.png`、`memory.png`、`energy.png`、`energy_3d.png`：圖表（後兩者只在有能量資料時產生）
+- `growth_3d_*.png`：3D 成長曲線，每種分布一張（需要至少 3 種資料量）
 
 ## 檔案結構
 
