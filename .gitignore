@@ -1,0 +1,30 @@
+# 建置產物（可用 CMake 重新產生）
+/build/
+/build-*/
+*.exe
+*.obj
+*.o
+*.a
+*.lib
+*.dll
+*.pdb
+
+# VTune 原始結果（整理後的 .tsv 保留在 dowlond/vtune/）
+/vtune_*/
+*.vtune
+
+# 系統檔與驅動程式
+*.sys
+Thumbs.db
+desktop.ini
+
+# Office 與編輯器暫存檔
+~$*
+*.tmp
+*.bak
+
+# Python 暫存與虛擬環境
+__pycache__/
+*.pyc
+.venv/
+venv/

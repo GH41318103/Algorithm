@@ -1,0 +1,6 @@
+Task Type	CPU Time	Performance-core (P-core):Memory Bound(%)	Performance-core (P-core):Memory Bound:L1 Bound(%)	Performance-core (P-core):Memory Bound:L2 Bound(%)	Performance-core (P-core):Memory Bound:L3 Bound(%)	Performance-core (P-core):Memory Bound:DRAM Bound(%)	Performance-core (P-core):Memory Bound:Store Bound(%)	Efficient-core (E-core):Memory Bound(%)	Efficient-core (E-core):Memory Bound:L1 Bound(%)	Efficient-core (E-core):Memory Bound:L2 Bound(%)	Efficient-core (E-core):Memory Bound:L3 Bound(%)	Loads	Stores	LLC Miss Count	Task Time	Task Count	Average Task Time
+Linear/Array [random, size=100000, seed=42]	2.704998	14.8	1.6	0.1	0.4	0.0	13.2	0.0	0.0	0.0	0.0	10113703402	1378341349	0	2.862454	1	2.862454
+Array/search	1.079999	0.4	0.2	0.0	0.2	0.0	0.0	0.0	0.0	0.0	0.0	4766442989	12100363	0	1.148828	1	1.148828
+Array/traverse	1.039999	0.4	0.5	0.2	0.2	0.0	0.0	0.0	0.0	0.0	0.0	4437533122	8800264	0	1.099882	1	1.099882
+Array/build	0.585000	64.2	5.8	0.0	0.8	0.0	60.4	0.0	0.0	0.0	0.0	909727291	1357440722	0	0.613495	1	0.613495
+[Outside any task]	0.022000	66.7	11.4	0.0	22.7	22.7	0.0	0.0	0.0	0.0	0.0	30100903	12100363	0			0.0

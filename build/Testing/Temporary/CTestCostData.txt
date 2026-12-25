@@ -1,9 +1,0 @@
-linear 11 0.17488
-search 11 0.154344
-sort 11 0.0312354
-memory_pool 11 0.0185723
-data_generator 11 0.0410045
-runner 11 0.0780714
-options 11 0.0131245
-selector 2 1.02306
----

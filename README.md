@@ -145,3 +145,9 @@ cmake --build build-vtune -j 8
 ```
 
 `RelWithDebInfo` 保留函式名稱。區段分兩層：`Search/HashTable [random, size=300000, seed=42]` 與其中的 `HashTable/build`。
+
+要比較不同資料量下的記憶體停頓（報告 5.2 節），請在系統管理員 PowerShell 執行以下指令，約需 6 分鐘，結果輸出到 `dowlond\vtune\`：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\vtune_memory.ps1
+```

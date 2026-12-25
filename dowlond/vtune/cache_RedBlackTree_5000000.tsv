@@ -1,0 +1,5 @@
+Task Type	CPU Time	Performance-core (P-core):Memory Bound(%)	Performance-core (P-core):Memory Bound:L1 Bound(%)	Performance-core (P-core):Memory Bound:L2 Bound(%)	Performance-core (P-core):Memory Bound:L3 Bound(%)	Performance-core (P-core):Memory Bound:DRAM Bound(%)	Performance-core (P-core):Memory Bound:Store Bound(%)	Efficient-core (E-core):Memory Bound(%)	Efficient-core (E-core):Memory Bound:L1 Bound(%)	Efficient-core (E-core):Memory Bound:L2 Bound(%)	Efficient-core (E-core):Memory Bound:L3 Bound(%)	Loads	Stores	LLC Miss Count	Task Time	Task Count	Average Task Time
+Search/RedBlackTree [random, size=5000000, seed=42]	44.833974	60.7	13.9	3.9	14.5	54.5	0.0	0.0	0.0	0.0	0.0	5225156750	1548846464	319684211	46.377695	1	46.377695
+RedBlackTree/build	43.694974	60.2	14.0	3.9	14.4	54.5	0.0	0.0	0.0	0.0	0.0	5141554242	1542246266	311430746	45.201838	1	45.201838
+RedBlackTree/search	1.137999	76.7	12.7	4.7	16.8	55.3	0.0	0.0	0.0	0.0	0.0	83602508	6600198	8253465	1.175640	1	1.175640
+[Outside any task]	0.377000	13.6	11.7	1.3	0.6	3.2	7.1	0.0	0.0	0.0	0.0	195805874	90202706	0			0.0
