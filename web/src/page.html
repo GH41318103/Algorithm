@@ -9,13 +9,18 @@
 <body>
 <div class="bar-top">
   <div class="wrap">
-    <a class="brand" href="#top" data-en="Data Structure and Algorithm Benchmarks">資料結構與演算法效能評測</a>
     <nav aria-label="章節" data-en-label="Sections">
-      <a href="#growth" data-en="Growth curves">成長曲線</a>
-      <a href="#selector" data-en="Automatic selection">自動選擇</a>
-      <a href="#binary" data-en="Binary search">二分搜尋改良</a>
-      <a href="#dynamic" data-en="Dynamic workloads">動態工作負載</a>
+      <a href="#growth" data-en="Growth">成長曲線</a>
+      <a href="#layout" data-en="Layout">節點位置</a>
+      <a href="#sorting" data-en="Sorting">排序</a>
+      <a href="#resources" data-en="Energy">能量與記憶體</a>
+      <a href="#selector" data-en="Selection">自動選擇</a>
+      <a href="#binary" data-en="Search">二分搜尋</a>
+      <a href="#dynamic" data-en="Updates">動態更新</a>
+      <a href="#edge" data-en="Edge">邊緣運算</a>
+      <a href="#conclusion" data-en="Conclusions">結論</a>
     </nav>
+    <button type="button" class="present-start" id="present-start" data-en="Present">簡報模式</button>
     <div class="language" role="group" aria-label="Language / 語言">
       <button type="button" data-language="zh" lang="zh-Hant">中文</button>
       <button type="button" data-language="en" lang="en">English</button>
@@ -60,8 +65,81 @@
       <figcaption id="growth-title"></figcaption>
       <div class="chart" id="growth-chart"></div>
       <details><summary data-en="Data table">數據表</summary><div class="table" id="growth-table"></div></details>
-      <p class="source" data-en="Mean of 5 seeds. Source: growth_full_summary.csv">5 個種子的平均值。資料來源：growth_full_summary.csv</p>
+      <p class="source"><span data-en="Mean of 5 seeds. ">5 個種子的平均值。</span><span class="note-band" data-en="The shaded band runs from minimum to maximum. ">淡色區間為最小到最大值。</span><span class="note-table" data-en="Grey figures in the table run from minimum to maximum. ">表中灰字為最小到最大值。</span><span data-en="List nodes are adjacent in memory. Source: growth_full_summary.csv">串列節點在記憶體中依序相鄰。資料來源：growth_full_summary.csv</span></p>
     </figure>
+  </div>
+</section>
+
+<section id="layout">
+  <div class="wrap split">
+    <div class="side">
+      <h2 data-en="How node placement changes the result">節點位置對走訪的影響</h2>
+      <p data-en="Traversal is O(N) for all three. The gap comes from where the data sits in memory.">三者的走訪同為 O(N)，差距來自資料在記憶體中的位置。</p>
+      <div class="finding"><h3 data-en="Observation">觀察</h3><p id="layout-insight"></p></div>
+    </div>
+    <figure>
+      <figcaption><span data-en="Time to traverse 1 million items">走訪 100 萬筆的時間</span><small data-en="Random data; both groups share one scale">隨機資料，兩組使用相同刻度</small></figcaption>
+      <h3 class="group" data-en="Nodes adjacent in memory">節點在記憶體中相鄰</h3>
+      <p class="reason" id="layout-adjacent-note"></p>
+      <div class="wide-names" id="layout-adjacent"></div>
+      <h3 class="group" data-en="Nodes scattered at random">節點隨機散落</h3>
+      <p class="reason" data-en="The next node's address is known only after the current node has been read, so it cannot be prefetched, and most steps wait for main memory. Long use with insertions and deletions leads towards this state.">讀完目前的節點才知道下一個在哪裡，無法預取，多數步驟都要等待主記憶體。長期增刪後會趨近這種狀態。</p>
+      <div class="wide-names" id="layout-scattered"></div>
+      <p class="source" data-en="Mean of 5 seeds; the thin line runs from minimum to maximum. The two groups were measured at different times. The array has no nodes and serves as the reference. The causes given are inferred from how the hardware works; this test was not analysed with VTune. Sources: growth_summary.csv, scattered_summary.csv">5 個種子的平均值，細線為最小到最大值。兩組於不同時段量測；陣列沒有節點，作為對照。原因是依硬體特性推論，這項測試未以 VTune 分析。資料來源：growth_summary.csv、scattered_summary.csv</p>
+    </figure>
+  </div>
+</section>
+
+<section id="sorting">
+  <div class="wrap split">
+    <div class="side">
+      <h2 data-en="Sorting: the standard library and pivot choice">排序：標準函式庫與 pivot 選擇</h2>
+      <p data-en="Checks the quality of the two sorts written for this project, and what a poor pivot costs.">檢驗自製排序的品質，以及 pivot 選擇不當的代價。</p>
+      <div class="controls">
+        <fieldset><legend data-en="Data distribution (upper chart)">資料分布（上圖）</legend><div class="segments" id="sorting-distribution"></div></fieldset>
+      </div>
+      <div class="finding"><h3 data-en="Observation">觀察</h3><p id="sorting-insight" aria-live="polite"></p><p id="pivot-insight"></p></div>
+    </div>
+    <div>
+      <figure>
+        <figcaption id="sorting-title"></figcaption>
+        <div class="wide-names" id="sorting-bars"></div>
+        <p class="source" data-en="Mean of 5 seeds; the thin line runs from minimum to maximum. Quicksort here uses the first element as the pivot. Source: baseline_summary.csv">5 個種子的平均值，細線為最小到最大值。此處的快速排序以首元素作為 pivot。資料來源：baseline_summary.csv</p>
+      </figure>
+      <figure>
+        <figcaption><span data-en="Quicksort pivot choice">快速排序的 pivot 選擇</span><small data-en="Fully ascending data, log time axis">完全升序的資料，時間軸為對數</small></figcaption>
+        <div class="chart" id="pivot-chart"></div>
+        <details><summary data-en="Data table">數據表</summary><div class="table" id="pivot-table"></div></details>
+        <p class="source"><span data-en="Mean of 5 seeds. ">5 個種子的平均值。</span><span class="note-table" data-en="Grey figures in the table run from minimum to maximum. ">表中灰字為最小到最大值。</span><span data-en="Sources: pivot_first_summary.csv, pivot_median3_summary.csv">資料來源：pivot_first_summary.csv、pivot_median3_summary.csv</span></p>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="resources">
+  <div class="wrap split">
+    <div class="side">
+      <h2 data-en="Energy and memory">能量與記憶體</h2>
+      <p data-en="The fastest option may need more memory. This section compares the cost of each option in energy and space.">速度快的選項可能需要較多記憶體。本節比較各選項在能量與空間上的代價。</p>
+      <div class="controls">
+        <label data-slide="energy"><span data-en="Operation (energy)">操作（能量）</span><select id="resource-operation"></select></label>
+        <fieldset><legend data-en="Data distribution">資料分布</legend><div class="segments" id="resource-distribution"></div></fieldset>
+      </div>
+      <div class="finding"><h3 data-en="Observation">觀察</h3><p data-slide="energy" id="energy-insight" aria-live="polite"></p><p data-slide="memory" id="memory-insight" aria-live="polite"></p></div>
+    </div>
+    <div>
+      <figure data-slide="energy">
+        <figcaption id="energy-title"></figcaption>
+        <div id="energy-bars"></div>
+        <details><summary data-en="Data table">數據表</summary><div class="table" id="energy-table"></div></details>
+        <p class="source" data-en="1 million items, mean of 5 seeds; the thin line runs from minimum to maximum. Readings cover the whole CPU, including background programs, with idle power not subtracted. Source: energy_merged_summary.csv">100 萬筆，5 個種子的平均值，細線為最小到最大值。讀數涵蓋整顆 CPU，包含背景程式，未扣除閒置功耗。資料來源：energy_merged_summary.csv</p>
+      </figure>
+      <figure data-slide="memory">
+        <figcaption id="memory-title"></figcaption>
+        <div id="memory-bars"></div>
+        <p class="source" data-en="5 million items. Sorting includes auxiliary space. Source: large_merged_summary.csv">500 萬筆，排序包含輔助空間。資料來源：large_merged_summary.csv</p>
+      </figure>
+    </div>
   </div>
 </section>
 
@@ -98,13 +176,24 @@
       <div class="finding"><h3 data-en="Observation">觀察</h3><p id="binary-insight" aria-live="polite"></p></div>
     </div>
     <div>
-      <figure>
+      <figure data-slide="lookup">
         <figcaption><span data-en="Time for 100,000 lookups">查詢 10 萬次的時間</span><small data-en="Random data">隨機資料</small></figcaption>
         <div class="chart" id="binary-chart"></div>
         <details><summary data-en="Data table">數據表</summary><div class="table" id="binary-table"></div></details>
-        <p class="source" data-en="Mean of 5 seeds. Source: search_variants_summary.csv">5 個種子的平均值。資料來源：search_variants_summary.csv</p>
+        <p class="source"><span data-en="Mean of 5 seeds. ">5 個種子的平均值。</span><span class="note-band" data-en="The shaded band runs from minimum to maximum. ">淡色區間為最小到最大值。</span><span class="note-table" data-en="Grey figures in the table run from minimum to maximum. ">表中灰字為最小到最大值。</span><span data-en="Source: search_variants_summary.csv">資料來源：search_variants_summary.csv</span></p>
       </figure>
-      <figure>
+      <figure data-slide="walk">
+        <figcaption><span data-en="How each layout is searched">搜尋過程</span><small data-en="Illustration with 63 items">以 63 筆資料示意</small></figcaption>
+        <p data-en="Both layouts take the same number of steps. In the Eytzinger layout, the 8 candidates three levels down share one cache line, so it can be fetched before it is needed.">兩種排列的步數相同。Eytzinger 排列往下三層的 8 個候選位於同一條快取行，因此能在用到之前先行讀取。</p>
+        <div class="walk-controls">
+          <label class="field"><span class="row"><span data-en="Key to find">要找的鍵</span><output id="walk-key"></output></span><input type="range" id="walk-target" min="1" max="63" step="1"></label>
+          <div class="segments"><button type="button" id="walk-back" data-en="Back">上一步</button><button type="button" id="walk-play"></button><button type="button" id="walk-next" data-en="Next">下一步</button></div>
+        </div>
+        <div class="pair" id="walk-grids"></div>
+        <div class="table" id="walk-table"></div>
+        <p class="source" data-en="Each row is one cache line (8 items). Assumes that no line is cached at the start and that every prefetch finishes in time. In practice, frequently used lines stay in the cache.">每列為一條快取行（8 個元素）。假設一開始都不在快取中，且預取都能及時完成；實際執行時，常用的快取行會留在快取內。</p>
+      </figure>
+      <figure data-slide="pipeline">
         <div class="figure-head"><figcaption><span data-en="CPU pipeline losses">CPU 管線損失</span><small data-en="Share of total pipeline capacity">佔全部管線容量的比例</small></figcaption><div class="segments" id="vtune-size" role="group" aria-label="資料量" data-en-label="Data size"></div></div>
         <div class="pair" id="vtune-bars"></div>
         <p class="source" data-en="VTune sampling estimates, single seed. There are other kinds of loss, so the two do not add up to 100%.">VTune 取樣估計，單一種子。另有其他類型的損失，兩項合計不等於 100%。</p>
@@ -128,13 +217,43 @@
       <figcaption id="dynamic-title"></figcaption>
       <div class="chart" id="dynamic-chart"></div>
       <details><summary data-en="Data table">數據表</summary><div class="table" id="dynamic-table"></div></details>
-      <p class="source" data-en="Mean of 5 seeds. Source: dynamic_workload.csv">5 個種子的平均值。資料來源：dynamic_workload.csv</p>
+      <p class="source"><span data-en="Mean of 5 seeds. ">5 個種子的平均值。</span><span class="note-band" data-en="The shaded band runs from minimum to maximum. ">淡色區間為最小到最大值。</span><span class="note-table" data-en="Grey figures in the table run from minimum to maximum. ">表中灰字為最小到最大值。</span><span data-en="Source: dynamic_workload.csv">資料來源：dynamic_workload.csv</span></p>
     </figure>
+  </div>
+</section>
+
+<section id="edge">
+  <div class="wrap split">
+    <div class="side">
+      <h2 data-en="Relevance to energy saving in edge computing">與邊緣運算節能的關聯</h2>
+      <p data-en="Edge devices are limited by battery, cooling and memory. These results compare the energy different algorithms need for the same work, and can guide the choice of algorithm.">邊緣裝置受電池、散熱與記憶體限制。本專題比較不同演算法完成同一件工作所需的能量，可作為選擇演算法的參考原則。</p>
+      <div class="finding"><h3 data-en="Scope">適用範圍</h3>
+        <ul class="limits">
+          <li data-en="Verified on this laptop only. On an edge device, the ratios and even the rankings may change.">只在這台筆電上驗證過；換成邊緣裝置，倍率甚至排名都可能改變。</li>
+          <li data-en="Covers the CPU only, not DRAM, wireless transmission or sensors.">只涵蓋 CPU，不含 DRAM、無線傳輸與感測器。</li>
+          <li data-en="Selects algorithms only; does not adjust CPU frequency, scheduling or sleep.">只選擇演算法，沒有調整 CPU 頻率、排程或休眠。</li>
+        </ul>
+      </div>
+    </div>
+    <figure>
+      <figcaption data-en="What the measurements support">量測結果可以支持的論點</figcaption>
+      <div class="table advice" id="edge-table"></div>
+      <p class="source" data-en="CPU package energy at 1 million items, idle power not subtracted. The break-even query count is calculated from mean values, not measured directly. Sources: energy_merged_summary.csv, selector_evaluation_energy.csv">100 萬筆的 CPU 封裝能量，未扣除閒置功耗。查詢次數的平衡點由平均值推算，未直接量測。資料來源：energy_merged_summary.csv、selector_evaluation_energy.csv</p>
+    </figure>
+  </div>
+</section>
+
+<section id="conclusion">
+  <div class="wrap">
+    <h2 data-en="Conclusions and recommendations">結論與選用建議</h2>
+    <p class="lead" data-en="No structure is the fastest in every case. Start from the kind of operation, then consider data size and distribution.">沒有一種結構在所有情況下都最快。選擇時先看操作類型，再看資料量與資料分布。</p>
+    <div class="table advice" id="advice"></div>
+    <p class="source" data-en="Speedups are for random data at 5 million items unless stated otherwise, and at 1 million for work with updates. They match the report; the growth curves above come from a separate run, so values differ slightly. Where the standard library is available, prefer std::sort: it matched or beat both sorts here on all three distributions.">未註明者，倍率為 500 萬筆隨機資料的結果；含更新的工作為 100 萬筆。數據與報告相同；上方的成長曲線是另一次量測，數值略有出入。可使用標準函式庫時，排序應優先採用 std::sort，它在三種資料分布下都不輸給自製的兩種排序。</p>
   </div>
 </section>
 </main>
 
-<footer>
+<footer id="notes">
   <div class="wrap">
     <h2 data-en="About the measurements">量測說明</h2>
     <ul>
@@ -151,6 +270,13 @@
     </div>
   </div>
 </footer>
+<div class="present-bar" id="present-bar" role="group" aria-label="簡報控制" data-en-label="Presentation controls">
+  <span id="present-title" aria-live="polite"></span>
+  <span class="hint" id="present-table-hint" data-en="T data table">T 數據表</span>
+  <span class="hint" data-en="← → change page · Esc exit">← → 換頁　Esc 結束</span>
+  <div class="language"><button type="button" data-language="zh" lang="zh-Hant">中文</button><button type="button" data-language="en" lang="en">English</button></div>
+  <div class="segments"><button type="button" id="present-back" data-en="Previous">上一頁</button><button type="button" id="present-next" data-en="Next">下一頁</button><button type="button" id="present-exit" data-en="Exit">結束</button></div>
+</div>
 <div class="tip" id="tip" role="status" hidden></div>
 <script>const DATA = /*{{DATA}}*/null;</script>
 <script>/*{{SCRIPT}}*/</script>

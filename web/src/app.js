@@ -22,6 +22,12 @@ const STRUCTURES = {
   MergeSort: [["合併排序", "Merge sort"], "orange", "square"],
   StdUnorderedMap: [["std::unordered_map", "std::unordered_map"], "grey", "diamond"],
   StdMap: [["std::map", "std::map"], "violet", "diamond"],
+  StdSort: [["std::sort", "std::sort"], "grey", "diamond"],
+  StdStableSort: [["std::stable_sort", "std::stable_sort"], "violet", "diamond"],
+};
+const PIVOTS = {
+  first: [["首元素", "First element"], "orange", "square"],
+  median3: [["三數取中", "Median of three"], "green", "triangle"],
 };
 const SEARCHES = {
   BinarySearch: [["原版", "Original"], "blue", "circle"],
@@ -49,18 +55,26 @@ const WORKLOADS = {
 // ---- 格式 ----
 
 const round = (value) => value.toLocaleString("en-US", { maximumSignificantDigits: 3 });
-const scaled = (value, units) => {
+const measured = (value) => value.toLocaleString("en-US", { minimumSignificantDigits: 3, maximumSignificantDigits: 3 });
+const scaled = (value, units, digits = measured) => {
   const unit = units.find(([limit]) => value >= limit) || units[units.length - 1];
-  return `${round(value / unit[0])} ${unit[1]}`;
+  return `${digits(value / unit[0])} ${unit[1]}`;
 };
-const formatTime = (ms) => scaled(ms, [[1000, t("秒", "s")], [1, "ms"], [1e-3, "µs"], [1e-6, "ns"]]);
-const formatEnergy = (mj) => scaled(mj, [[1000, "J"], [1, "mJ"], [1e-3, "µJ"], [1e-6, "nJ"]]);
+// 量測值固定三位有效數字；座標軸刻度傳入 round 以省略結尾的 0
+const formatTime = (ms, digits) => scaled(ms, [[1000, t("秒", "s")], [1, "ms"], [1e-3, "µs"], [1e-6, "ns"]], digits);
+const formatEnergy = (mj, digits) => scaled(mj, [[1000, "J"], [1, "mJ"], [1e-3, "µJ"], [1e-6, "nJ"]], digits);
+const formatBytes = (n) => scaled(n, [[1e6, "MB"], [1e3, "KB"], [1, "B"]]);
 const formatCount = (n) => t(n >= 10000 ? `${round(n / 10000)} 萬` : round(n),
   n >= 1e6 ? `${round(n / 1e6)} million` : round(n));
 const formatTick = (n) => t(formatCount(n), n >= 1e6 ? `${round(n / 1e6)}M` : n >= 1000 ? `${round(n / 1000)}K` : round(n));
 const withUnit = (n, chinese, english) => t(`${formatCount(n)}${n >= 10000 ? "" : " "}${chinese}`, `${formatCount(n)} ${english}`);
 const formatItems = (n) => withUnit(n, "筆", "items");
 const formatQueries = (n) => withUnit(n, "次", "queries");
+// 兩端單位相同時只寫一次單位
+const formatRange = (format, low, high) => {
+  const [a, b] = [format(low), format(high)].map((text) => text.split(" "));
+  return `${a[1] === b[1] ? a[0] : a.join(" ")}–${b.join(" ")}`;
+};
 const formatTimes = (ratio) => (ratio >= 100 ? Math.round(ratio).toLocaleString("en-US") : ratio.toFixed(1));
 
 // ---- 成本模型：與 src/algorithm_selector.cpp、src/dynamic_workload.cpp 相同 ----
@@ -183,23 +197,59 @@ function logTicks(min, max) {
   return ticks.filter((_, i) => i % every === 0);
 }
 
-// 折線圖。options: series [{name, color, shape, points: [[x, y, low, high]]}]、format、log、xTicks、cursor
+// 最快者易主的位置。兩側都須有領先超過兩成的量測點，才不會把誤差造成的來回交錯算進去。
+function crossings(series) {
+  const own = series.filter((s) => !s.key.startsWith("Std"));
+  const xs = own[0].points.map((p) => p[0]);
+  const found = [];
+  let leader = null;
+  xs.forEach((_, i) => {
+    const [first, second] = [...own].sort((a, b) => a.points[i][1] - b.points[i][1]);
+    if (second.points[i][1] / first.points[i][1] < 1.2) return;
+    if (leader && leader !== first) {
+      let k = i - 1;
+      while (leader.points[k][1] > first.points[k][1]) k -= 1;
+      found.push({ from: leader, to: first, k, low: xs[k], high: xs[k + 1] });
+    }
+    leader = first;
+  });
+  return found;
+}
+
+const textWidth = (text) => [...text].reduce((n, c) => n + (c > "ÿ" ? 14.5 : 8), 0);
+
+// 折線圖。options: series [{name, color, shape, points: [[x, y, low, high]]}]、format、log、xTicks、cursor、short（較矮）
 function lineChart(container, options) {
   const width = Math.max(container.clientWidth, 280);
   const compact = width < 640;
-  const height = compact ? 320 : 430;
+  const height = present.on ? (options.smooth || options.short ? 270 : 370) : compact || options.short ? 320 : 430;
   const { series, format } = options;
   const all = series.flatMap((s) => s.points);
   const xs = unique(all.map((p) => p[0]));
-  const low = Math.min(...all.map((p) => p[1]));
-  const high = Math.max(...all.map((p) => p[1]));
+  const low = Math.min(...all.map((p) => p[2] ?? p[1]));
+  const high = Math.max(...all.map((p) => p[3] ?? p[1]));
   const yTicks = options.log ? logTicks(low, high) : linearTicks(high * 1.06);
   const y0 = options.log ? Math.log(Math.min(low * 0.8, yTicks.find((t) => t >= low) || low)) : 0;
   const y1 = options.log ? Math.log(high * 1.3) : high * 1.06;
-  const longest = Math.max(...series.map((s) => [...s.name].reduce((n, c) => n + (c > "ÿ" ? 14.5 : 8), 0)));
+  const longest = Math.max(...series.map((s) => textWidth(s.name)));
   const box = { left: 74, right: width - (compact ? 14 : longest + 22), top: 14, bottom: height - 48 };
   const x = (v) => box.left + 8 + (box.right - box.left - 16) *
     (Math.log(v / xs[0]) / Math.log(xs[xs.length - 1] / xs[0]));
+  // 交叉點的說明排在繪圖區上方，彼此重疊時換行
+  const value = (v) => (options.log ? Math.log(v) : v);
+  const marks = crossings(series).map(({ from, to, k, low: a, high: b }) => {
+    const gap = (i) => value(from.points[i][1]) - value(to.points[i][1]);
+    const part = gap(k) / (gap(k) - gap(k + 1));
+    const level = value(from.points[k][1]) + part * (value(from.points[k + 1][1]) - value(from.points[k][1]));
+    const at = x(a) + part * (x(b) - x(a));
+    const where = options.smooth ? t(`約 ${formatItems(tidy(Math.sqrt(a * b)))}`, `About ${formatTick(tidy(Math.sqrt(a * b)))}`)
+      : t(`${formatTick(a)}–${formatTick(b)}${b >= 10000 ? "" : " "}筆`, `${formatTick(a)}–${formatTick(b)}`);
+    const text = t(`${where}：${spaced(to.name, "開始快過")}${from.name}`, `${where}: ${to.name} overtakes ${from.name.toLowerCase()}`);
+    const half = textWidth(text) / 2;
+    return { at, level, text, half, middle: Math.min(Math.max(at, half + 2), width - half - 2), row: 0 };
+  });
+  marks.forEach((m, i) => { while (marks.slice(0, i).some((o) => o.row === m.row && Math.abs(o.middle - m.middle) < o.half + m.half + 12)) m.row += 1; });
+  box.top += marks.length ? 22 * (Math.max(...marks.map((m) => m.row)) + 1) : 0;
   const y = (v) => box.bottom - (box.bottom - box.top) * (((options.log ? Math.log(v) : v) - y0) / (y1 - y0));
 
   const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, height, tabindex: 0, role: "img", "aria-label": options.label });
@@ -207,7 +257,7 @@ function lineChart(container, options) {
     const at = y(tick);
     if (at > box.bottom + 1 || at < box.top - 1) continue;
     chart.append(svg("line", { x1: box.left, x2: box.right, y1: at, y2: at, stroke: "#e3e8ed" }));
-    chart.append(svg("text", { x: box.left - 10, y: at + 5, "text-anchor": "end" }, tick === 0 ? "0" : format(tick)));
+    chart.append(svg("text", { x: box.left - 10, y: at + 5, "text-anchor": "end" }, tick === 0 ? "0" : format(tick, round)));
   }
   for (const tick of options.xTicks) {
     chart.append(svg("text", { x: x(tick), y: box.bottom + 22, "text-anchor": "middle" }, formatTick(tick)));
@@ -218,12 +268,25 @@ function lineChart(container, options) {
     const at = x(options.cursor);
     chart.append(svg("line", { x1: at, x2: at, y1: box.top, y2: box.bottom, stroke: "#16202e", "stroke-dasharray": "4 4" }));
   }
+  for (const s of series.filter((item) => item.points[0][2] !== undefined)) {  // 種子間的最小到最大值
+    const edge = (points, k) => points.map((p) => `${x(p[0]).toFixed(1)} ${y(p[k]).toFixed(1)}`);
+    const outline = [...edge(s.points, 3), ...edge([...s.points].reverse(), 2)];
+    chart.append(svg("path", { d: `M${outline.join("L")}Z`, fill: s.color, "fill-opacity": 0.16 }));
+  }
   const crosshair = svg("line", { y1: box.top, y2: box.bottom, stroke: "#8b96a3", visibility: "hidden" });
   chart.append(crosshair);
   for (const s of series) {
     const path = s.points.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join("");
     chart.append(svg("path", { d: path, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round" }));
     if (!options.smooth) s.points.forEach((p) => chart.append(marker(s.shape, x(p[0]), y(p[1]), s.color)));
+  }
+
+  for (const m of marks) {
+    const at = box.bottom - (box.bottom - box.top) * ((m.level - y0) / (y1 - y0));
+    const line = 14 + 22 * m.row;
+    chart.append(svg("line", { x1: m.at, x2: m.at, y1: line + 6, y2: at - 9, stroke: "#5a6675" }));
+    chart.append(svg("circle", { cx: m.at, cy: at, r: 9, fill: "none", stroke: "#16202e", "stroke-width": 1.5 }));
+    chart.append(svg("text", { x: m.middle, y: line, "text-anchor": "middle", class: "cross" }, m.text));
   }
 
   container.replaceChildren();
@@ -256,7 +319,7 @@ function lineChart(container, options) {
       .forEach(([s, p]) => {
         const name = element("td", {}, swatch(s.shape, s.color), ` ${s.name}`);
         const row = element("tr", {}, name, element("td", {}, format(p[1])));
-        if (p[2] !== undefined) row.append(element("td", {}, element("small", {}, `${format(p[2])} – ${format(p[3])}`)));
+        if (p[2] !== undefined) row.append(element("td", {}, element("small", {}, formatRange(format, p[2], p[3]))));
         table.append(row);
       });
     const tip = $("tip");
@@ -290,27 +353,36 @@ function lineChart(container, options) {
   });
 }
 
+// 平均值與最小到最大值；超過三個系列時上下排列，避免表格過寬
 function dataTable(container, series, format) {
   const xs = unique(series.flatMap((s) => s.points.map((p) => p[0])));
-  const table = element("table");
-  table.append(element("tr", {}, element("th", { scope: "col" }, t("資料量", "Data size")), ...series.map((s) => element("th", { scope: "col" }, s.name))));
+  const stacked = series.length > 3;
+  const table = element("table", { class: stacked ? "stacked" : "ranged" });
+  table.append(element("tr", {}, element("th", { scope: "col" }, t("資料量", "Data size")),
+    ...series.map((s) => element("th", { scope: "col", colspan: stacked ? 1 : 2 }, s.name))));
   for (const n of xs) {
-    table.append(element("tr", {}, element("td", {}, formatCount(n)), ...series.map((s) => {
+    table.append(element("tr", {}, element("td", {}, formatCount(n)), ...series.flatMap((s) => {
       const p = s.points.find((q) => q[0] === n);
-      return element("td", {}, p ? format(p[1]) : "–");
+      const range = element("small", {}, p ? formatRange(format, p[2], p[3]) : "");
+      const mean = p ? format(p[1]) : "–";
+      return stacked ? [element("td", {}, mean, range)] : [element("td", {}, mean), element("td", {}, range)];
     })));
   }
   container.replaceChildren(table);
 }
 
-// 橫條比較。options: max 為滿格的數值；best 為最佳者，並列出相對倍率
+// 橫條比較。項目有 low、high 時畫出範圍線。options: max 為滿格的數值；best 為最佳者，並列出相對倍率
 function bars(container, items, format, { max, best } = {}) {
-  const full = max || Math.max(...items.map((item) => item.value));
+  const full = max || Math.max(...items.map((item) => item.high ?? item.value));
   const base = best && items.find((item) => item.key === best).value;
   container.replaceChildren(...items.map((item) => {
     const fill = element("div", { class: "fill", style: `width:${(100 * item.value) / full}%;background:${item.color}` });
+    const track = element("div", { class: "track" }, fill);
+    if (item.high !== undefined) {
+      track.append(element("div", { class: "range", style: `left:${(100 * item.low) / full}%;width:${(100 * (item.high - item.low)) / full}%` }));
+    }
     const row = element("div", { class: `compare${item.key === best ? " best" : ""}` },
-      element("span", {}, item.name), element("div", { class: "track" }, fill),
+      element("span", {}, item.name), track,
       element("span", { class: "value" }, format(item.value)));
     if (best) row.append(element("span", { class: "times" }, t(`${formatTimes(item.value / base)} 倍`, `${formatTimes(item.value / base)}×`)));
     return row;
@@ -330,31 +402,54 @@ const strong = (text) => element("strong", {}, text);
 
 // 英文句子中的名稱：小寫，排序法以外加上 the
 const inSentence = (name) => `${/sort$/i.test(name) ? "" : "the "}${name.toLowerCase()}`;
-const startSentence = (text) => text[0].toUpperCase() + text.slice(1);
+const startSentence = (text) => (text.startsWith("std::") ? text : text[0].toUpperCase() + text.slice(1));
 
-// 以最大資料量總結：最快者與倍率；差距在兩成以內不判定。perOperation 表示數值為單次操作的平均。
-function summarize(container, series, perOperation) {
+// 總結時的用語：within 為不判定優劣的差距。
+const SUMMARIES = {
+  time: {
+    within: 1.2, format: formatTime, near: ["兩成", "20%"], worst: ["最慢", "is the slowest, taking"], amount: "as long", verb: "takes",
+    best: (value) => t(`最快，為 ${value}。`, ` is the fastest at ${value}. `),
+  },
+  energy: {
+    within: 1.3, format: formatEnergy, near: ["三成", "30%"], worst: ["耗能最高", "uses the most,"], amount: "as much energy", verb: "uses",
+    best: (value) => t(`能量最低，為 ${value}。`, ` uses the least energy, at ${value}. `),
+  },
+};
+SUMMARIES.operation = {
+  ...SUMMARIES.time, best: (value) => t(`最快，平均單次操作 ${value}。`, ` is the fastest, averaging ${value} per operation. `),
+};
+
+// 以最大資料量總結：最佳者與倍率；差距太小時不判定優劣。
+function summarize(container, series, style = SUMMARIES.time) {
   const last = series.map((s) => [s.name, s.points[s.points.length - 1]]).sort((a, b) => a[1][1] - b[1][1]);
   const [first, second] = last;
   const slowest = last[last.length - 1];
   const times = (item) => formatTimes(item[1][1] / first[1][1]);
-  const time = formatTime(first[1][1]);
   const [one, two, slow] = [first, second, slowest].map((item) => t(item[0], inSentence(item[0])));
   const at = t(`${formatItems(first[1][0])}時，`, `At ${formatItems(first[1][0])}, `);
-  if (second[1][1] / first[1][1] < 1.2) {
-    container.replaceChildren(at, strong(t(`${one}與${two}`, `${one} and ${two}`)),
-      t("相差在兩成以內，不判定優劣。", " are within 20% of each other and are not ranked."));
+  if (second[1][1] / first[1][1] < style.within) {
+    container.replaceChildren(at, strong(t(`${spaced(one, "與")}${/^\w/.test(two) ? " " : ""}${two}`, `${one} and ${two}`)),
+      t(`相差在${style.near[0]}以內，不判定優劣。`, ` are within ${style.near[1]} of each other and are not ranked.`));
     if (last.length > 2) {
-      container.append(t(`${slow}最慢，是${one}的 ${times(slowest)} 倍。`,
-        ` ${startSentence(slow)} is the slowest, taking ${times(slowest)} times as long as ${one}.`));
+      container.append(t(`${slow}${style.worst[0]}，是${/^\w/.test(one) ? " " : ""}${spaced(one, "的")} ${times(slowest)} 倍。`,
+        ` ${startSentence(slow)} ${style.worst[1]} ${times(slowest)} times ${style.amount} as ${one}.`));
     }
     return;
   }
-  container.replaceChildren(at, strong(one), perOperation
-    ? t(`最快，平均單次操作 ${time}。`, ` is the fastest, averaging ${time} per operation. `)
-    : t(`最快，為 ${time}。`, ` is the fastest at ${time}. `));
-  container.append(t(`${two}是它的 ${times(second)} 倍`, `${startSentence(two)} takes ${times(second)} times as long`));
-  container.append(last.length > 2 ? t(`，${slow}是 ${times(slowest)} 倍。`, `, and ${slow} ${times(slowest)} times.`) : t("。", "."));
+  container.replaceChildren(at, strong(one), t(spaced(one, ""), one).slice(one.length), style.best(style.format(first[1][1])));
+  container.append(t(`${spaced(two, "是")}它的 ${times(second)} 倍`, `${startSentence(two)} ${style.verb} ${times(second)} times ${style.amount}`));
+  container.append(last.length > 2 ? t(`，${spaced(slow, "是")} ${times(slowest)} 倍。`, `, and ${slow} ${times(slowest)} times.`) : t("。", "."));
+}
+
+// 英文名稱後接中文時加空格
+const spaced = (name, next) => `${name}${/\w$/.test(name) ? " " : ""}${next}`;
+
+// 補充最快者在哪個資料量區間易主。
+function describeCrossings(container, series) {
+  for (const { from, to, low, high } of crossings(series)) {
+    container.append(t(`${spaced(to.name, "在")} ${formatCount(low)}至 ${formatItems(high)}之間開始快過${from.name}。`.replace(/(\d)至/, "$1 至"),
+      ` ${startSentence(inSentence(to.name))} overtakes ${inSentence(from.name)} between ${formatCount(low)} and ${formatItems(high)}.`));
+  }
 }
 
 // ---- 成長曲線 ----
@@ -364,6 +459,7 @@ const growth = { operation: "Linear/traverse", distribution: "random", scale: "l
 function drawGrowth() {
   const series = makeSeries(STRUCTURES, DATA.growth[growth.operation][growth.distribution]);
   summarize($("growth-insight"), series);
+  describeCrossings($("growth-insight"), series);
   caption($("growth-title"), label(GROWTH_OPERATIONS[growth.operation]),
     t(`${label(DISTRIBUTIONS[growth.distribution])}資料`, `${label(DISTRIBUTIONS[growth.distribution])} data`));
   lineChart($("growth-chart"), {
@@ -373,6 +469,94 @@ function drawGrowth() {
       `${label(GROWTH_OPERATIONS[growth.operation])}: time against data size; values are in the table below`),
   });
   dataTable($("growth-table"), series, formatTime);
+}
+
+// ---- 節點位置 ----
+
+const barItems = (source) => Object.keys(STRUCTURES).filter((key) => source[key]).map((key) => {
+  const [[, value, low, high]] = source[key];
+  return { key, name: label(STRUCTURES[key][0]), color: COLORS[STRUCTURES[key][1]], value, low, high };
+});
+
+function drawLayout() {
+  const { adjacent, scattered } = DATA.layout;
+  const groups = [["layout-adjacent", barItems(adjacent)], ["layout-scattered", barItems(scattered)]];
+  const max = Math.max(...groups.flatMap(([, items]) => items.map((item) => item.high)));
+  for (const [id, items] of groups) bars($(id), items, formatTime, { max, best: "Array" });
+
+  const time = (source, key) => source[key][0][1];
+  const slowdown = (key) => formatTimes(time(scattered, key) / time(adjacent, key));
+  const gap = (source) => formatTimes(time(source, "LinkedList") / time(source, "Array"));
+  const last = (points) => points[points.length - 1][1];
+  const curve = DATA.growth["Linear/traverse"].random;
+  const curveGap = formatTimes(last(curve.LinkedList) / last(curve.Array));
+  $("layout-adjacent-note").textContent = t(
+    `讀取順序與記憶體順序一致，硬體仍能預取，是鏈結串列的理想情況。成長曲線採用這種配置，因此 500 萬筆時只差 ${curveGap} 倍。`,
+    `Nodes are read in memory order, so the hardware can still prefetch them: the ideal case for a linked list. The growth curves use this layout, which is why the gap there is only ${curveGap} times at 5 million items.`);
+  $("layout-insight").replaceChildren(
+    t("節點散落後，鏈結串列慢了 ", "Scattering the nodes makes the linked list "), strong(t(`${slowdown("LinkedList")} 倍`, `${slowdown("LinkedList")} times`)),
+    t(`，與陣列的差距由 ${gap(adjacent)} 倍擴大為 `, ` slower and widens its gap to the array from ${gap(adjacent)} to `), strong(t(`${gap(scattered)} 倍`, `${gap(scattered)} times`)),
+    t(`。分塊鏈結串列每個節點存放 14 個元素，跳躍次數較少，只慢了 ${slowdown("UnrolledLinkedList")} 倍。`,
+      `. The unrolled linked list stores 14 items per node, so it jumps less often and is only ${slowdown("UnrolledLinkedList")} times slower.`));
+}
+
+// ---- 排序比較 ----
+
+const sorting = { distribution: "random" };
+
+function drawSorting() {
+  const items = barItems(DATA.sorting[sorting.distribution]);
+  const best = items.reduce((a, b) => (b.value < a.value ? b : a)).key;
+  caption($("sorting-title"), t("排序 100 萬筆的時間", "Time to sort 1 million items"),
+    t(`${label(DISTRIBUTIONS[sorting.distribution])}資料`, `${label(DISTRIBUTIONS[sorting.distribution])} data`));
+  bars($("sorting-bars"), items, formatTime, { best });
+  summarize($("sorting-insight"), items.map((item) => ({ name: item.name, points: [[1e6, item.value]] })));
+
+  const series = makeSeries(PIVOTS, DATA.pivot);
+  lineChart($("pivot-chart"), {
+    series, format: formatTime, log: true, short: true, xTicks: [20000, 40000, 80000],
+    label: t("兩種 pivot 選擇的排序時間，數值見數據表", "Sorting time for two pivot choices; values are in the data table"),
+  });
+  dataTable($("pivot-table"), series, formatTime);
+  const { first, median3 } = DATA.pivot;
+  const end = first.length - 1;
+  $("pivot-insight").textContent = t(
+    `輸入完全升序時，${formatItems(first[end][0])}資料以首元素作為 pivot 比三數取中慢 ${formatTimes(first[end][1] / median3[end][1])} 倍。資料量加倍，前者約需 ${round(tidy(first[end][1] / first[end - 1][1]))} 倍時間，符合 O(N²)；後者約 ${round(tidy(median3[end][1] / median3[end - 1][1]))} 倍。`,
+    `On fully ascending input of ${formatItems(first[end][0])}, a first-element pivot is ${formatTimes(first[end][1] / median3[end][1])} times slower than median of three. Doubling the data takes about ${round(tidy(first[end][1] / first[end - 1][1]))} times as long, consistent with O(N²), against about ${round(tidy(median3[end][1] / median3[end - 1][1]))} times for median of three.`);
+}
+
+// ---- 能量與記憶體 ----
+
+const resource = { operation: "Sort/sort", distribution: "nearly_sorted" };
+
+function drawResources() {
+  const source = DATA.energy[resource.operation][resource.distribution];
+  const items = Object.keys(STRUCTURES).filter((key) => source[key]).map((key) => {
+    const [value, low, high] = source[key];
+    return { key, name: label(STRUCTURES[key][0]), color: COLORS[STRUCTURES[key][1]], value, low, high };
+  });
+  const distribution = t(`${label(DISTRIBUTIONS[resource.distribution])}資料`, `${label(DISTRIBUTIONS[resource.distribution])} data`);
+  caption($("energy-title"), t("CPU 能量", "CPU energy"), `${label(GROWTH_OPERATIONS[resource.operation])}${t("，", ", ")}${t(distribution, distribution.toLowerCase())}`);
+  bars($("energy-bars"), items, formatEnergy, { best: items.reduce((a, b) => (b.value < a.value ? b : a)).key });
+  summarize($("energy-insight"), items.map((item) => ({ name: item.name, points: [[1e6, item.value]] })), SUMMARIES.energy);
+
+  const table = element("table");
+  const row = (tag, cells) => element("tr", {}, ...cells.map((cell) => element(tag, tag === "th" ? { scope: "col" } : {}, cell)));
+  table.append(row("th", [t("演算法", "Algorithm"), t("平均", "Mean"), t("最小", "Minimum"), t("最大", "Maximum")]),
+    ...items.map((item) => row("td", [item.name, ...[item.value, item.low, item.high].map((v) => formatEnergy(v))])));
+  $("energy-table").replaceChildren(table);
+
+  const memory = DATA.memory[resource.distribution];
+  caption($("memory-title"), t("記憶體用量", "Memory use"), distribution);
+  bars($("memory-bars"), Object.keys(STRUCTURES).filter((key) => memory[key]).map((key) =>
+    ({ key, name: label(STRUCTURES[key][0]), value: memory[key], color: COLORS.grey })), formatBytes);
+  const [hash, tree] = [memory.HashTable, memory.RedBlackTree].map((v) => formatBytes(v));
+  const ratio = memory.HashTable / memory.BinarySearch;
+  $("memory-insight").textContent = ratio > 1
+    ? t(`500 萬筆時，雜湊表需要 ${hash}，是排序陣列的 ${formatTimes(ratio)} 倍；紅黑樹需要 ${tree}。`,
+      `At 5 million items, the hash table needs ${hash}, ${formatTimes(ratio)} times as much as the sorted array; the red-black tree needs ${tree}.`)
+    : t(`500 萬筆時，雜湊表與紅黑樹將重複的鍵合併計數，只需 ${hash} 與 ${tree}。`,
+      `At 5 million items, the hash table and red-black tree merge duplicate keys into counts and need only ${hash} and ${tree}.`);
 }
 
 // ---- 自動選擇 ----
@@ -516,6 +700,137 @@ function drawBinary() {
   dataTable($("binary-table"), series, formatTime);
 }
 
+// 搜尋過程示意：步驟與 binary_search.cpp、branchless_search.cpp、eytzinger_search.cpp 相同。
+// 鍵為 1 到 63，每條快取行 8 個元素；Eytzinger 的位置 0 不使用。
+const WALK_SIZE = 63;
+const PER_LINE = 8;
+const walk = { target: 18, step: 6, timer: null };
+
+const sortedCells = Array.from({ length: WALK_SIZE }, (_, i) => i + 1);
+const eytzingerCells = [null];
+(function fill(next, node) {  // 中序走訪，同 EytzingerArray::fill
+  if (node > WALK_SIZE) return next;
+  const middle = fill(next, 2 * node);
+  eytzingerCells[node] = sortedCells[middle];
+  return fill(middle + 1, 2 * node + 1);
+}(0, 1));
+
+// 各版本依序讀取的位置；prefetch 為該步驟預先讀取的快取行。
+function walkOriginal(target) {
+  const steps = [];
+  let [low, high] = [0, WALK_SIZE];
+  while (low < high) {
+    const at = low + Math.floor((high - low) / 2);
+    steps.push({ at });
+    if (sortedCells[at] < target) low = at + 1; else high = at;
+  }
+  return steps;
+}
+
+function walkBranchless(target) {
+  const steps = [];
+  let [base, length] = [0, WALK_SIZE];
+  while (length > 1) {
+    const half = Math.floor(length / 2);
+    steps.push({ at: base + half - 1 });
+    if (sortedCells[base + half - 1] < target) base += half;
+    length -= half;
+  }
+  return steps;
+}
+
+function walkEytzinger(target) {
+  const steps = [];
+  let node = 1;
+  while (node <= WALK_SIZE) {
+    steps.push({ at: node, prefetch: node * PER_LINE <= WALK_SIZE ? node : undefined });
+    node = 2 * node + (eytzingerCells[node] < target ? 1 : 0);
+  }
+  return steps;
+}
+
+// 走到第 count 步時各快取行的狀態：waited 為用到時才讀取，prefetched 為提前讀取。
+function lineStates(steps, count) {
+  const lines = new Map();
+  for (const { at, prefetch } of steps.slice(0, count)) {
+    const line = Math.floor(at / PER_LINE);
+    if (!lines.has(line)) lines.set(line, "waited");
+    if (prefetch !== undefined && !lines.has(prefetch)) lines.set(prefetch, "prefetched");
+  }
+  return lines;
+}
+
+function walkGrid(title, cells, steps) {
+  const lines = lineStates(steps, walk.step);
+  const visited = steps.slice(0, walk.step).map(({ at }) => at);
+  const current = visited[visited.length - 1];
+  const grid = element("div", { class: "cells", "aria-hidden": true });
+  for (let line = 0; line < 8; line += 1) {
+    const state = lines.get(line);
+    const row = element("div", { class: `line ${state || ""}` });
+    for (let i = line * PER_LINE; i < (line + 1) * PER_LINE; i += 1) {
+      row.append(element("span", { class: i === current ? "current" : visited.includes(i) ? "visited" : "" }, `${cells[i] ?? ""}`));
+    }
+    row.append(element("em", {}, state === "waited" ? t("等待", "waited") : state === "prefetched" ? t("已預取", "prefetched") : ""));
+    grid.append(row);
+  }
+  const value = cells[current];
+  const status = !visited.length ? t("尚未開始。", "Not started.")
+    : `${t(`第 ${walk.step} 步：讀取 ${value}，`, `Step ${walk.step}: read ${value}, `)}${value < walk.target
+      ? t(`小於 ${walk.target}，往右找。`, `less than ${walk.target}, go right.`)
+      : value > walk.target ? t(`大於 ${walk.target}，往左找。`, `greater than ${walk.target}, go left.`)
+        : t(`等於 ${walk.target}，繼續往左確認。`, `equal to ${walk.target}, keep going left.`)}`;
+  const found = walk.step === steps.length
+    ? t(`搜尋結束，第 ${visited.findIndex((at) => cells[at] === walk.target) + 1} 步讀到的 ${walk.target} 就是答案。`,
+      ` Done: the ${walk.target} read in step ${visited.findIndex((at) => cells[at] === walk.target) + 1} is the answer.`) : "";
+  return element("div", {}, element("h3", {}, title), grid, element("p", { class: "status" }, status + found));
+}
+
+function drawWalk() {
+  const { target, step } = walk;
+  const [original, branchless, eytzinger] = [walkOriginal, walkBranchless, walkEytzinger].map((run) => run(target));
+  $("walk-target").value = target;
+  $("walk-target").setAttribute("aria-valuetext", target);
+  $("walk-key").textContent = target;
+  $("walk-play").textContent = walk.timer ? t("暫停", "Pause") : t("播放", "Play");
+  $("walk-back").disabled = step === 0;
+  $("walk-next").disabled = step === original.length;
+  $("walk-grids").replaceChildren(
+    walkGrid(t("原版：依大小排列", "Original: sorted order"), sortedCells, original),
+    walkGrid(t("Eytzinger：依搜尋樹層序排列", "Eytzinger: search tree level order"), eytzingerCells, eytzinger));
+  const waits = (steps) => [...lineStates(steps, step).values()].filter((state) => state === "waited").length;
+  const table = element("table");
+  const row = (tag, cells) => element("tr", {}, ...cells.map((cell) => element(tag, tag === "th" ? { scope: "col" } : {}, `${cell}`)));
+  table.append(
+    row("th", [t(`前 ${step} 步累計`, `Total after step ${step}`), t("CPU 猜測方向", "Direction guesses"), t("等待記憶體", "Waits for memory")]),
+    row("td", [label(SEARCHES.BinarySearch[0]), step, waits(original)]),
+    row("td", [label(SEARCHES.BranchlessSearch[0]), 0, waits(branchless)]),
+    row("td", ["Eytzinger", 0, waits(eytzinger)]));
+  $("walk-table").replaceChildren(table);
+}
+
+function stopWalk() {
+  clearInterval(walk.timer);
+  walk.timer = null;
+}
+
+function moveWalk(step) {
+  stopWalk();
+  walk.step = Math.min(Math.max(step, 0), 6);
+  drawWalk();
+}
+
+function playWalk() {
+  if (walk.timer) { stopWalk(); drawWalk(); return; }
+  if (walk.step === 6) walk.step = 0;
+  walk.timer = setInterval(() => {
+    walk.step += 1;
+    if (walk.step === 6) stopWalk();
+    drawWalk();
+  }, 1100);
+  drawWalk();
+}
+
 function drawVtune() {
   const panels = [["mispredict", t("分支預測錯誤", "Branch mispredictions")], ["memory", t("等待記憶體", "Waiting for memory")]];
   $("vtune-bars").replaceChildren(...panels.map(([field, title]) => {
@@ -535,13 +850,79 @@ function drawDynamic() {
   const styles = Object.fromEntries(["HashTable", "RedBlackTree", "SortedArray", ...(dynamic.baseline ? ["StdUnorderedMap", "StdMap"] : [])]
     .map((key) => [key, STRUCTURES[key]]));
   const series = makeSeries(styles, DATA.dynamic[dynamic.workload]);
-  summarize($("dynamic-insight"), series.filter((s) => !s.key.startsWith("Std")), true);
+  summarize($("dynamic-insight"), series.filter((s) => !s.key.startsWith("Std")), SUMMARIES.operation);
+  describeCrossings($("dynamic-insight"), series);
   caption($("dynamic-title"), t("平均單次操作時間", "Mean time per operation"), label(WORKLOADS[dynamic.workload]));
   lineChart($("dynamic-chart"), {
     series, format: formatTime, log: true, xTicks: [1000, 10000, 100000, 1e6],
     label: t("持續更新時平均每次操作的時間，數值見下方表格", "Mean time per operation under continuous updates; values are in the table below"),
   });
   dataTable($("dynamic-table"), series, formatTime);
+}
+
+// ---- 邊緣運算：論點與 report.md 第 10 節相同，數值由量測資料計算 ----
+
+function drawEdge() {
+  const { energy, power, evaluation } = DATA;
+  const mean = (operation, distribution, key) => energy[operation][distribution][key][0];
+  const [hash, tree] = ["HashTable", "RedBlackTree"].map((key) => mean("Search/search", "random", key));
+  const [quick, merge] = ["QuickSort", "MergeSort"].map((key) => mean("Sort/sort", "nearly_sorted", key));
+  const near = (operation, key) => mean(operation, "nearly_sorted", key);
+  const breakEven = tidy(1e5 * (near("Search/build", "HashTable") - near("Search/build", "BinarySearch"))
+    / (near("Search/search", "BinarySearch") - near("Search/search", "HashTable")));
+  const watts = power.map((w) => Math.round(w)).join("–");
+  fillAdvice($("edge-table"), [t("節能議題", "Energy-saving topic"), t("本專題的證據", "Evidence from this project")], [
+    [t("跑得快通常也省電", "Faster usually means less energy"),
+      t(`各項目的平均功率只在 ${watts} W 之間，差距遠小於執行時間，因此能量主要由時間決定`, `Mean power stays within ${watts} W, a far smaller spread than in execution time, so energy depends mainly on time`)],
+    [t("不更換硬體也能節能", "Savings without new hardware"),
+      t(`隨機資料查詢 10 萬次，雜湊表用 ${formatEnergy(hash)}，紅黑樹用 ${formatEnergy(tree)}，相差 ${formatTimes(tree / hash)} 倍`, `100,000 lookups on random data take ${formatEnergy(hash)} with the hash table and ${formatEnergy(tree)} with the red-black tree, ${formatTimes(tree / hash)} times as much`)],
+    [t("依資料特性選擇", "Fit the algorithm to the data"),
+      t(`近乎已排序的資料用合併排序，能量只有快速排序的 ${percent(tidy(merge / quick))}`, `On nearly sorted data, merge sort uses ${percent(tidy(merge / quick))} of quicksort's energy`)],
+    [t("依整個工作週期選擇", "Choose for the whole duty cycle"),
+      t(`近乎已排序的資料，每次建立後查詢約 ${formatQueries(breakEven)}以下時排序陣列較省電，超過則是雜湊表`, `On nearly sorted data, the sorted array uses less energy up to about ${formatQueries(breakEven)} per build, and the hash table beyond that`)],
+    [t("自動選擇省電的演算法", "Automatic low-energy selection"),
+      t(`${evaluation.energy.total} 個能量驗證工作中，${evaluation.energy.optimal} 個選中最省電者`, `Picked the lowest-energy option in ${evaluation.energy.optimal} of ${evaluation.energy.total} validation tasks`)],
+  ]);
+}
+
+// 以文字為主的表格
+function fillAdvice(container, heads, items) {
+  const table = element("table");
+  table.append(element("tr", {}, ...heads.map((head) => element("th", { scope: "col" }, head))),
+    ...items.map((cells) => element("tr", {}, ...cells.map((cell) => element("td", {}, cell)))));
+  container.replaceChildren(table);
+}
+
+// ---- 結論：建議與 report.md 第 8 節相同，倍率由量測資料計算 ----
+
+function drawConclusion() {
+  const last = (points) => points[points.length - 1][1];
+  const ratio = (source, slow, fast) => formatTimes(last(source[slow]) / last(source[fast]));
+  const faster = (source, slow, fast) => t(`比${label(STRUCTURES[slow][0])}快 ${ratio(source, slow, fast)} 倍`,
+    `${ratio(source, slow, fast)}× faster than ${inSentence(label(STRUCTURES[slow][0]))}`);
+  const { largest: g, dynamic: d, searches, memory } = DATA;
+  const traverse = g["Linear/traverse"].random;
+  const search = g["Search/search"].random;
+  const hashMemory = formatTimes(memory.random.HashTable / memory.random.BinarySearch);
+  const items = [
+    [t("循序走訪", "Sequential traversal"), t("陣列", "Array"), faster(traverse, "LinkedList", "Array"),
+      t("必須使用串列時，改用分塊鏈結串列", "If a list is required, use an unrolled linked list")],
+    [t("大量查詢，記憶體充足", "Many lookups, ample memory"), t("雜湊表", "Hash table"), faster(search, "BinarySearch", "HashTable"),
+      t(`記憶體用量為排序陣列的 ${hashMemory} 倍`, `Needs ${hashMemory} times the memory of the sorted array`)],
+    [t("資料固定，記憶體有限", "Fixed data, limited memory"), t("排序陣列加改良版二分搜尋", "Sorted array with improved binary search"),
+      t(`比原版二分搜尋快 ${ratio(searches, "BinarySearch", "EytzingerSearch")} 倍`, `${ratio(searches, "BinarySearch", "EytzingerSearch")}× faster than the original binary search`),
+      t("10 萬筆以下用無分支版，50 萬筆以上用 Eytzinger 版", "Branchless up to 100,000 items, Eytzinger from 500,000")],
+    [t("持續更新，只查單一鍵", "Updates with single-key lookups"), t("雜湊表", "Hash table"), faster(d.update_heavy, "RedBlackTree", "HashTable"),
+      t("不適合範圍查詢", "Unsuited to range queries")],
+    [t("持續更新，且需範圍查詢", "Updates with range queries"), t("紅黑樹", "Red-black tree"), faster(d.update_range, "SortedArray", "RedBlackTree"),
+      t("約 1,000 筆時，排序陣列更快", "At about 1,000 items, the sorted array is faster")],
+    [t("排序一般資料", "Sorting general data"), t("快速排序", "Quicksort"), faster(g["Sort/sort"].random, "MergeSort", "QuickSort"),
+      t("不要固定以首元素作為 pivot", "Do not always use the first element as the pivot")],
+    [t("排序近乎有序的資料", "Sorting nearly sorted data"), t("合併排序", "Merge sort"), faster(g["Sort/sort"].nearly_sorted, "QuickSort", "MergeSort"),
+      t("需要等長的暫存空間", "Needs a buffer as large as the data")],
+  ];
+  const heads = [t("情況", "Situation"), t("建議", "Recommended"), t("實測依據", "Measured result"), t("注意事項", "Keep in mind")];
+  fillAdvice($("advice"), heads, items.map(([situation, pick, ...rest]) => [situation, strong(pick), ...rest]));
 }
 
 // ---- 主要結果與導覽 ----
@@ -574,6 +955,120 @@ function trackSection() {
   update();
 }
 
+// ---- 簡報模式 ----
+
+// 每頁對應一個章節；name 只在章節拆成多頁時使用，對應 page.html 的 data-slide。
+const SLIDES = [
+  { section: "top", title: ["主要結果", "Main results"] },
+  { section: "growth", title: ["成長曲線", "Growth curves"] },
+  { section: "layout", title: ["節點位置的影響", "Node placement"] },
+  { section: "sorting", title: ["排序比較", "Sorting"] },
+  { section: "resources", name: "energy", title: ["CPU 能量", "CPU energy"] },
+  { section: "resources", name: "memory", title: ["記憶體用量", "Memory use"] },
+  { section: "selector", title: ["自動選擇", "Automatic selection"] },
+  { section: "binary", name: "lookup", title: ["二分搜尋：查詢時間", "Binary search: lookup time"] },
+  { section: "binary", name: "walk", title: ["二分搜尋：搜尋過程", "Binary search: how it works"] },
+  { section: "binary", name: "pipeline", title: ["二分搜尋：管線損失", "Binary search: pipeline losses"] },
+  { section: "dynamic", title: ["動態工作負載", "Dynamic workloads"] },
+  { section: "edge", title: ["與邊緣運算節能的關聯", "Relevance to edge computing"] },
+  { section: "conclusion", title: ["結論與選用建議", "Conclusions and recommendations"] },
+  { section: "notes", title: ["量測說明", "About the measurements"] },
+];
+const present = { on: false, index: 0 };
+const PRESENT_WIDTH = 1080;  // 版面寬度下限；放大倍率不會使內容比這更窄
+
+// 目前頁面的數據表；沒有時為 undefined。
+const slideTable = () => [...$(SLIDES[present.index].section).querySelectorAll("details")].find((node) => !node.closest(".off"));
+
+// 選出放得下的最大倍率。
+function fitSlide() {
+  if (!present.on) return;
+  const page = $(SLIDES[present.index].section);
+  const content = page.querySelector(".wrap");
+  let zoom = Math.max(0.5, Math.min(2.4, page.clientWidth / PRESENT_WIDTH));
+  content.style.zoom = zoom;
+  while (zoom > 0.5 && page.scrollHeight > page.clientHeight) {
+    zoom -= 0.03;
+    content.style.zoom = zoom;
+  }
+  drawAll();
+}
+
+function showSlide(index) {
+  const next = Math.min(Math.max(index, 0), SLIDES.length - 1);
+  const { section, name, title } = SLIDES[next];
+  if (name === "walk" && present.index !== next) walk.step = 0;  // 從頭開始講解
+  stopWalk();
+  present.index = next;
+  $("tip").hidden = true;
+  for (const id of new Set(SLIDES.map((slide) => slide.section))) $(id).classList.toggle("slide", id === section);
+  for (const node of document.querySelectorAll("[data-slide]")) node.classList.toggle("off", Boolean(name) && node.dataset.slide !== name);
+  $("present-title").textContent = `${next + 1} / ${SLIDES.length}　${label(title)}`;
+  $("present-table-hint").hidden = !slideTable();
+  $("present-back").disabled = next === 0;
+  $("present-next").disabled = next === SLIDES.length - 1;
+  fitSlide();
+}
+
+function startPresenting(index) {
+  present.on = true;
+  document.body.classList.add("presenting");
+  showSlide(index);
+}
+
+function stopPresenting() {
+  if (!present.on) return;
+  const { section } = SLIDES[present.index];
+  present.on = false;
+  stopWalk();
+  document.body.classList.remove("presenting");
+  document.querySelectorAll(".slide").forEach((node) => node.classList.remove("slide"));
+  document.querySelectorAll("[data-slide]").forEach((node) => node.classList.remove("off"));
+  document.querySelectorAll(".wrap").forEach((node) => { node.style.zoom = ""; });
+  $("tip").hidden = true;
+  if (document.fullscreenElement) document.exitFullscreen();
+  drawAll();
+  $(section).scrollIntoView({ behavior: "instant" });
+}
+
+// 左右鍵一律換頁，即使焦點在滑桿或選單上；控制項改用上下鍵調整。
+function presentKey(event) {
+  if (!present.on || event.ctrlKey || event.altKey || event.metaKey) return;
+  const target = { ArrowRight: present.index + 1, PageDown: present.index + 1, ArrowLeft: present.index - 1, PageUp: present.index - 1, Home: 0, End: SLIDES.length - 1 }[event.key]
+    ?? (event.key === " " && !event.target.closest("button, input, select, summary") ? present.index + 1 : undefined);
+  const table = event.key.toLowerCase() === "t" ? slideTable() : undefined;
+  if (event.key === "Escape") stopPresenting();
+  else if (table) table.open = !table.open;  // 由 toggle 事件重新縮放
+  else if (target !== undefined) showSlide(target);
+  else return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+function setUpPresenting() {
+  $("present-start").addEventListener("click", () => {
+    const reading = readingSection();
+    startPresenting(reading ? SLIDES.findIndex((slide) => slide.section === reading.id) : 0);
+    document.activeElement.blur();
+    document.documentElement.requestFullscreen?.().catch(() => { /* 不允許全螢幕時仍可在視窗中簡報 */ });
+  });
+  $("present-back").addEventListener("click", () => showSlide(present.index - 1));
+  $("present-next").addEventListener("click", () => showSlide(present.index + 1));
+  $("present-exit").addEventListener("click", stopPresenting);
+  document.addEventListener("keydown", presentKey, true);
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) stopPresenting(); });
+  // 改變條件可能使內容變高，放不下時重新縮放
+  for (const type of ["input", "change", "click"]) {
+    document.querySelector("main").addEventListener(type, () => {
+      const page = $(SLIDES[present.index].section);
+      if (present.on && page.scrollHeight > page.clientHeight) fitSlide();
+    });
+  }
+  document.querySelector("main").addEventListener("toggle", fitSlide, true);
+  const slide = Number(new URLSearchParams(location.search).get("slide"));
+  if (slide >= 1) startPresenting(slide - 1);
+}
+
 // ---- 語言切換 ----
 
 function fillSelect(select, options, value) {
@@ -583,8 +1078,12 @@ function fillSelect(select, options, value) {
 
 function drawAll() {
   drawGrowth();
+  drawLayout();
+  drawSorting();
+  drawResources();
   drawSelector();
   drawBinary();
+  drawWalk();
   drawVtune();
   drawDynamic();
 }
@@ -604,10 +1103,15 @@ function render() {
     button.setAttribute("aria-pressed", button.dataset.language === language);
   }
   showResults();
+  drawEdge();
+  drawConclusion();
   fillSelect($("growth-operation"), GROWTH_OPERATIONS, growth.operation);
+  fillSelect($("resource-operation"), GROWTH_OPERATIONS, resource.operation);
   fillSelect($("dynamic-workload"), WORKLOADS, dynamic.workload);
   segments($("growth-distribution"), labels(DISTRIBUTION_BUTTONS), growth.distribution, (v) => { growth.distribution = v; drawGrowth(); });
   segments($("growth-scale"), { linear: t("線性", "Linear"), log: t("對數", "Log") }, growth.scale, (v) => { growth.scale = v; drawGrowth(); });
+  segments($("sorting-distribution"), labels(DISTRIBUTION_BUTTONS), sorting.distribution, (v) => { sorting.distribution = v; drawSorting(); });
+  segments($("resource-distribution"), labels(DISTRIBUTION_BUTTONS), resource.distribution, (v) => { resource.distribution = v; drawResources(); });
   segments($("selector-task"), { sort: t("排序", "Sort"), index: t("建立後查詢", "Build, then query"), dynamic: t("動態更新", "Updates") }, selector.task, chooseTask);
   segments($("vtune-size"), { 100000: t("10 萬筆", "100,000"), 1000000: t("100 萬筆", "1 million"), 5000000: t("500 萬筆", "5 million") }, vtuneSize, (v) => { vtuneSize = v; drawVtune(); });
   buildInputs();
@@ -621,14 +1125,19 @@ function preferredLanguage() {
   return (new URLSearchParams(location.search).get("lang") || saved) === "en" ? "en" : "zh";
 }
 
+// 目前正在閱讀的章節；在頁首時為 undefined。
+const readingSection = () => [...document.querySelectorAll("section")]
+  .filter((s) => s.getBoundingClientRect().top < innerHeight * 0.4).pop();
+
 function switchLanguage(next) {
   if (next === language) return;
   // 兩種語言的段落高度不同，切換後讓正在看的章節留在原位
-  const reading = [...document.querySelectorAll("section")].filter((s) => s.getBoundingClientRect().top < innerHeight * 0.4).pop();
+  const reading = readingSection();
   const before = reading?.getBoundingClientRect().top;
   language = next;
   try { localStorage.setItem("language", next); } catch { /* 不影響切換 */ }
   render();
+  if (present.on) { showSlide(present.index); return; }
   if (reading) scrollBy({ top: reading.getBoundingClientRect().top - before, behavior: "instant" });
 }
 
@@ -641,11 +1150,18 @@ function start() {
     button.addEventListener("click", () => switchLanguage(button.dataset.language));
   }
   $("growth-operation").addEventListener("change", (event) => { growth.operation = event.target.value; drawGrowth(); });
+  $("resource-operation").addEventListener("change", (event) => { resource.operation = event.target.value; drawResources(); });
+  $("walk-target").addEventListener("input", (event) => { walk.target = Number(event.target.value); drawWalk(); });
+  $("walk-back").addEventListener("click", () => moveWalk(walk.step - 1));
+  $("walk-next").addEventListener("click", () => moveWalk(walk.step + 1));
+  $("walk-play").addEventListener("click", playWalk);
   $("dynamic-workload").addEventListener("change", (event) => { dynamic.workload = event.target.value; drawDynamic(); });
   $("dynamic-baseline").addEventListener("change", (event) => { dynamic.baseline = event.target.checked; drawDynamic(); });
   trackSection();
+  setUpPresenting();
   let lastWidth = innerWidth;
   addEventListener("resize", () => {
+    if (present.on) { lastWidth = innerWidth; fitSlide(); return; }
     if (innerWidth !== lastWidth) { lastWidth = innerWidth; drawAll(); }
   });
 }

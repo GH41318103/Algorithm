@@ -56,6 +56,32 @@ def load_dynamic():
     return dynamic
 
 
+def load_energy():
+    """100 萬筆的單次操作能量（mJ，未扣除閒置功耗）：[平均, 最小, 最大]。"""
+    energy = defaultdict(lambda: defaultdict(dict))
+    for row in rows("energy_merged_summary.csv"):
+        energy[f"{row['category']}/{row['operation']}"][row["distribution"]][row["structure"]] = [
+            rounded(float(row[f"{name}_cpu_package_energy_j"]) * 1000) for name in ("average", "min", "max")]
+    return energy
+
+
+def load_memory():
+    """500 萬筆時各結構的位元組數。排序陣列的列名為 BinarySearch。"""
+    memory = defaultdict(dict)
+    for row in rows("large_merged_summary.csv"):
+        memory[row["distribution"]][row["structure"]] = round(float(row["average_memory_bytes"]))
+    return memory
+
+
+def load_largest():
+    """500 萬筆的正式評測，與 report.md 第 2 節相同；結論的倍率由此計算。"""
+    largest = defaultdict(lambda: defaultdict(dict))
+    for row in rows("large_merged_summary.csv"):
+        key = f"{row['category']}/{row['operation']}"
+        largest[key][row["distribution"]][row["structure"]] = [summary_point(row)]
+    return largest
+
+
 def load_vtune():
     result = defaultdict(dict)
     prefix = "Performance-core (P-core):"
@@ -89,6 +115,38 @@ def load_evaluation():
             "dynamic": count("dynamic_evaluation.csv")}
 
 
+def load_layout():
+    """100 萬筆隨機資料的走訪時間：節點在記憶體中相鄰與散落。"""
+    def traverse(name):
+        return {row["structure"]: [summary_point(row)] for row in rows(name)
+                if row["operation"] == "traverse" and row["distribution"] == "random"
+                and row["size"] == "1000000"}
+
+    return {"adjacent": traverse("growth_summary.csv"), "scattered": traverse("scattered_summary.csv")}
+
+
+def load_sorting():
+    """100 萬筆的自製排序與標準函式庫。"""
+    sorting = defaultdict(dict)
+    for row in rows("baseline_summary.csv"):
+        if row["operation"] == "sort" and row["size"] == "1000000":
+            sorting[row["distribution"]][row["structure"]] = [summary_point(row)]
+    return sorting
+
+
+def load_pivot():
+    """完全升序的輸入。CSV 的分布欄為 nearly_sorted，但量測時的擾動比例為 0。"""
+    return {key: [summary_point(row) for row in rows(f"pivot_{key}_summary.csv")]
+            for key in ("first", "median3")}
+
+
+def load_power():
+    """能量評測中各項目平均功率（W）的最小與最大值。"""
+    watts = [1000 * float(row["average_cpu_package_energy_j"]) / float(row["grand_average_ms"])
+             for row in rows("energy_merged_summary.csv")]
+    return [min(watts), max(watts)]
+
+
 def load_hero():
     """節點散落時，鏈結串列走訪相對陣列的倍率。"""
     times = {row["structure"]: float(row["grand_average_ms"])
@@ -100,8 +158,15 @@ def load_hero():
 def main():
     data = {
         "hero": load_hero(),
+        "layout": load_layout(),
+        "sorting": load_sorting(),
+        "pivot": load_pivot(),
+        "power": load_power(),
         "growth": load_growth(),
+        "largest": load_largest(),
         "searches": load_searches(),
+        "energy": load_energy(),
+        "memory": load_memory(),
         "vtune": load_vtune(),
         "dynamic": load_dynamic(),
         "evaluation": load_evaluation(),
