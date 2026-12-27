@@ -115,6 +115,7 @@
 | `tools/plot_improvements.py` | 繪製改良版二分搜尋與動態工作負載的結果 |
 | `tools/plot_english.py` | 沿用上述腳本，繪製 `report.en.md` 使用的英文圖表 |
 | `tools/build_web.py` | 將數據與 `web/src/` 合併成 `web/index.html` |
+| `tools/export_slides.py` | 將網頁的簡報輸出成 PDF |
 | `tools/vtune_memory.ps1` | 以 VTune 分析記憶體停頓與 CPU 管線損失，需系統管理員權限 |
 
 ## 互動展示網頁
@@ -122,6 +123,7 @@
 | 檔案 | 功能 |
 | :--- | :--- |
 | `web/index.html` | 完成的網頁，可離線使用；由腳本產生，請勿直接修改 |
+| `web/slides.pdf`、`web/slides.en.pdf` | 簡報的中、英文 PDF；由腳本產生 |
 | `web/src/page.html` | 網頁的結構與文字 |
 | `web/src/style.css` | 版面與配色 |
 | `web/src/app.js` | 圖表、互動控制與自動選擇的計算 |

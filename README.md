@@ -205,6 +205,12 @@ python tools\build_web.py
 
 網址加上 `?slide=5` 可直接從第 5 頁開始（不會自動進入全螢幕）。
 
+[web/slides.pdf](web/slides.pdf) 是同一份簡報的 PDF，可作為講義或現場備用（[英文版](web/slides.en.pdf)）。網頁更新後重新輸出，需要 Edge 或 Chrome：
+
+```powershell
+python tools\export_slides.py
+```
+
 ## 解讀結果時請注意
 
 - **鏈結串列預設是理想情況。** 節點由記憶體池依序配置，在記憶體中相鄰，硬體預取仍然有效。要觀察碎片化後的指標跳躍，請用 `--node-layout scattered`。

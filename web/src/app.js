@@ -1045,6 +1045,21 @@ function presentKey(event) {
   event.stopPropagation();
 }
 
+// 網址帶 ?handout 時，將每頁簡報依序複製成可列印的靜態頁面（tools/export_slides.py 使用）。
+function buildHandout() {
+  document.body.classList.add("handout");
+  const sheets = element("div", { id: "sheets" });
+  present.on = true;
+  document.body.classList.add("presenting");
+  SLIDES.forEach(({ section, name, title }, i) => {
+    showSlide(i);
+    if (name === "walk") { walk.step = 6; drawWalk(); }  // 紙本顯示走完的結果
+    const footer = element("p", { class: "sheet-footer" }, element("span", {}, label(title)), element("span", {}, `${i + 1} / ${SLIDES.length}`));
+    sheets.append(element("div", { class: "sheet" }, $(section).cloneNode(true), footer));
+  });
+  document.body.replaceChildren(sheets);
+}
+
 function setUpPresenting() {
   $("present-start").addEventListener("click", () => {
     const reading = readingSection();
@@ -1065,7 +1080,9 @@ function setUpPresenting() {
     });
   }
   document.querySelector("main").addEventListener("toggle", fitSlide, true);
-  const slide = Number(new URLSearchParams(location.search).get("slide"));
+  const query = new URLSearchParams(location.search);
+  if (query.has("handout")) { buildHandout(); return; }
+  const slide = Number(query.get("slide"));
   if (slide >= 1) startPresenting(slide - 1);
 }
 
@@ -1161,6 +1178,7 @@ function start() {
   setUpPresenting();
   let lastWidth = innerWidth;
   addEventListener("resize", () => {
+    if ($("sheets")) return;
     if (present.on) { lastWidth = innerWidth; fitSlide(); return; }
     if (innerWidth !== lastWidth) { lastWidth = innerWidth; drawAll(); }
   });

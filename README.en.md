@@ -205,6 +205,12 @@ For talks, press Present at the top right to show one page at a time in full scr
 
 Add `?slide=5` to the address to start at page 5 (this does not enter full screen automatically).
 
+[web/slides.en.pdf](web/slides.en.pdf) is the same presentation as a PDF, for handouts or as a backup ([Chinese version](web/slides.pdf)). After updating the page, export it again; this needs Edge or Chrome:
+
+```powershell
+python tools\export_slides.py
+```
+
 ## Notes on interpreting the results
 
 - **By default, the linked list is an ideal case.** The memory pool allocates its nodes in order, so they are adjacent in memory and hardware prefetching still works. To see pointer chasing after fragmentation, use `--node-layout scattered`.

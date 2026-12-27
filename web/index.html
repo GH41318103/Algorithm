@@ -129,7 +129,8 @@ input[type="range"] { width: 100%; height: 24px; margin: 0; accent-color: var(--
 #memory-bars .compare { grid-template-columns: 11em minmax(0, 1fr) 6em; }
 #energy-bars .compare { grid-template-columns: 11em minmax(0, 1fr) 6em 5em; }
 .wide-names .compare { grid-template-columns: 11em minmax(0, 1fr) 6em 5em; }
-.compare .fill { height: 100%; min-width: 2px; }
+.compare .fill { height: 100%; }
+.compare .fill:not([style^="width:0%"]) { min-width: 2px; }  /* 很小但不是 0 的值仍看得見 */
 h3.group { color: var(--ink); font-size: .9375rem; margin-top: 24px; }
 .reason { margin: 2px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--rule); font-size: .9375rem; color: var(--muted); }
 .finding p + p { margin-top: 10px; }
@@ -184,14 +185,23 @@ footer ul { margin: 0; padding-left: 1.2em; color: var(--muted); font-size: .937
 .present-bar .hint { color: var(--muted); font-size: .875rem; white-space: nowrap; }
 .presenting .tip { font-size: 1.25rem; }
 
-@media (max-width: 1100px) { nav { gap: 16px; } }
-@media (max-width: 960px) {
+/* 列印用的靜態頁面：每頁 1280 × 720 */
+.handout { overflow: visible; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.handout .slide { position: relative; inset: auto; width: 1280px; height: 680px; }
+.handout .sheet { width: 1280px; height: 720px; overflow: hidden; break-after: page; }
+.handout .sheet:last-child { break-after: auto; }
+.handout .sheet-footer { display: flex; justify-content: space-between; align-items: center; height: 40px; margin: 0; padding: 0 32px; border-top: 1px solid var(--rule); font-size: .875rem; color: var(--muted); }
+.handout .controls, .handout .walk-controls .segments, .handout .slide details, .handout .present-bar { display: none; }
+@page { size: 1280px 720px; margin: 0; }
+
+@media screen and (max-width: 1100px) { nav { gap: 16px; } }
+@media screen and (max-width: 960px) {
   .present-start, .present-bar .hint { display: none; }
   .split { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .results li:nth-child(3) { padding-left: 0; border-left: 0; }
 }
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   .wrap { padding: 0 16px; }
   .bar-top .wrap { min-height: 46px; gap: 12px; padding-right: 6px; }
   nav { gap: 20px; font-size: .9375rem; }
@@ -1533,6 +1543,21 @@ function presentKey(event) {
   event.stopPropagation();
 }
 
+// 網址帶 ?handout 時，將每頁簡報依序複製成可列印的靜態頁面（tools/export_slides.py 使用）。
+function buildHandout() {
+  document.body.classList.add("handout");
+  const sheets = element("div", { id: "sheets" });
+  present.on = true;
+  document.body.classList.add("presenting");
+  SLIDES.forEach(({ section, name, title }, i) => {
+    showSlide(i);
+    if (name === "walk") { walk.step = 6; drawWalk(); }  // 紙本顯示走完的結果
+    const footer = element("p", { class: "sheet-footer" }, element("span", {}, label(title)), element("span", {}, `${i + 1} / ${SLIDES.length}`));
+    sheets.append(element("div", { class: "sheet" }, $(section).cloneNode(true), footer));
+  });
+  document.body.replaceChildren(sheets);
+}
+
 function setUpPresenting() {
   $("present-start").addEventListener("click", () => {
     const reading = readingSection();
@@ -1553,7 +1578,9 @@ function setUpPresenting() {
     });
   }
   document.querySelector("main").addEventListener("toggle", fitSlide, true);
-  const slide = Number(new URLSearchParams(location.search).get("slide"));
+  const query = new URLSearchParams(location.search);
+  if (query.has("handout")) { buildHandout(); return; }
+  const slide = Number(query.get("slide"));
   if (slide >= 1) startPresenting(slide - 1);
 }
 
@@ -1649,6 +1676,7 @@ function start() {
   setUpPresenting();
   let lastWidth = innerWidth;
   addEventListener("resize", () => {
+    if ($("sheets")) return;
     if (present.on) { lastWidth = innerWidth; fitSlide(); return; }
     if (innerWidth !== lastWidth) { lastWidth = innerWidth; drawAll(); }
   });
