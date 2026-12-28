@@ -14,7 +14,7 @@ This is the project home page and explains how to build and run it. The other do
 
 | Document | Contents | Read it to learn |
 | :--- | :--- | :--- |
-| [report.en.md](report.en.md) | Benchmark report: results, analysis, recommendations and limitations | What the conclusions are |
+| [report.en.md](report.en.md) | Benchmark report: motivation, related work, results, analysis, recommendations and limitations | What the conclusions are |
 | [specification.en.md](docs/specification.en.md) | Project specification: architecture, the 8 algorithms and their theoretical complexity | What is tested and why |
 | [test_method.en.md](docs/test_method.en.md) | Test method: how the three kinds of data are generated, and the benchmark workflow | How the tests work |
 | [random_numbers.en.md](docs/random_numbers.en.md) | Random numbers: how C++ `<random>` works and what to watch for | Why the data is reproducible |

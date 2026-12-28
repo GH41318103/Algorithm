@@ -21,6 +21,45 @@ This project implements 8 data structures and algorithms in C++17 and compares t
 7. **Once the cause was found, binary search became 3.5 times faster.** VTune showed that it was slowed by branch mispredictions and waiting for memory. Rewriting it without branches and rearranging the data cut lookups on 5 million items from 21.4 to 6.2 ms (section 5.3).
 8. **The red-black tree suits workloads that mix updates with range queries.** With 1 million items and 10% range queries, it is about 51 times faster than the sorted array and about 1,500 times faster than the hash table. Without range queries, the hash table is fastest (section 4.4).
 
+## Motivation and aims
+
+Textbooks compare algorithms by time complexity, yet algorithms of equal complexity can differ greatly in real speed. Complexity does not reflect where data sits in memory or the effects of caches and branch prediction, and it says nothing about energy. Energy matters especially in edge computing, where devices are often limited by battery life [[1]](#references).
+
+This project therefore asks four questions:
+
+1. How much do algorithms of equal complexity differ in real speed, and do data size and distribution change the rankings?
+2. Where do the differences come from? Can the causes be found in the behaviour of the hardware and used to make improvements?
+3. Do faster algorithms also use less energy, and does this still hold on lower-power cores?
+4. Can a program pick a suitable algorithm automatically from the characteristics of the data?
+
+They are answered in sections 2 to 4, section 5, section 7 and section 9 respectively.
+
+## Related work
+
+**Memory and caches.** Unrolled linked lists let several elements share one pointer, which saves space and speeds up traversal [[2]](#references). Chilimbi et al. showed that placing nodes carefully improves the cache behaviour of pointer-based programs [[3]](#references). LaMarca and Ladner restructured three sorting algorithms to suit caches, and total execution time fell for all three [[4]](#references). Khuong and Morin compared several array layouts and found that a sorted array with a good binary search is best for small data, while the Eytzinger layout is usually fastest for large data [[5]](#references).
+
+**Sorting and search structures.** The quicksort in this project goes back to Hoare [[6]](#references). Introspective sorting switches to heapsort when recursion becomes too deep, which avoids degrading to O(N²) [[7]](#references). Work on adaptive sorting describes cost by the disorder of the data as well as its size [[8]](#references); nearly sorted data is included in this project to observe that effect. The red-black tree framework comes from Guibas and Sedgewick [[9]](#references).
+
+**Energy use of algorithms.** On embedded and mobile devices, Bunse et al. found that sorting algorithms differ in energy use, with no direct correlation to time complexity [[10]](#references). Hasan et al. measured Java collections and found that a wrong choice can cost 300% more energy [[11]](#references).
+
+**Energy-saving strategies of processors.** Finishing early to sleep early is not always best. Hoffmann found it close to optimal on an older machine, but on a newer one the optimal allocation did better by over 35% [[12]](#references). Processors that mix core types can save much energy in simulation [[13]](#references), but measurements on Intel hybrid processors are mixed and depend on the type of work [[14]](#references)[[15]](#references).
+
+**Algorithm selection.** Rice set out a general model for choosing an algorithm from the characteristics of a problem [[16]](#references). The automatic selection in section 9 is a problem of this kind.
+
+**Measurement methods.** RAPL readings have been found to correlate highly with power measured at the plug [[17]](#references), but to be inaccurate in low-power states [[14]](#references). The VTune metrics in section 5 follow the Top-Down method [[18]](#references). Seemingly harmless details of an experimental setup can also introduce bias [[19]](#references), which is why section 7.1 alternates the order in which the two core types are tested.
+
+### Comparison with the results of this project
+
+| Finding in the literature | Result in this project | Comparison |
+| :--- | :--- | :--- |
+| Binary search for small data, the Eytzinger layout for large data [[5]](#references) | Branchless is faster up to 100,000 items, Eytzinger fastest from 500,000 (section 5.3) | Consistent |
+| Energy has no direct correlation with time complexity [[10]](#references) | Both sorts are O(N log N) on average, but differ about 2.6 times in energy on nearly sorted data (section 7) | Consistent |
+| P-cores are 1.3–3.2 times faster than E-cores [[15]](#references) | 1.33 times faster on average, 0.62–2.48 times across items (section 7.1) | Similar on average, with the linked list as an exception |
+| With baseline energy subtracted, E-cores save up to 17% on some work, while P-cores use less on other work [[15]](#references) | Idle power not subtracted; the E-core uses 9% more on average (section 7.1) | Energy is defined differently, so not directly comparable |
+| By whole-system energy, P-cores are more efficient for memory-bound code [[14]](#references) | By whole-CPU energy, the P-core also uses less on average (section 7.1) | Same direction, but different work and measurement scope |
+
+What sets this project apart from the studies above is that it compares execution time, memory use and energy with one program under the same test conditions, then uses the measurements to improve binary search and to select algorithms automatically.
+
 ## 1. Test method
 
 ### Environment
@@ -166,7 +205,7 @@ With the first element as the pivot, a 1% perturbation does not cause O(N²), be
 | 40,000 | 106.5 | 0.23 |
 | 80,000 | 441.5 | 0.46 |
 
-With the first-element pivot, doubling the data takes about 4 times as long, which matches O(N²); with median of three it takes about twice as long. At 80,000 items the two differ by about 957 times, which shows how much the choice of pivot matters.
+With the first-element pivot, doubling the data takes about 4 times as long, which matches O(N²); with median of three it takes about twice as long. At 80,000 items the two differ by about 957 times, which shows how much the choice of pivot matters. Introspective sorting avoids this degradation by limiting the recursion depth [[7]](#references).
 
 ### 4.2 Node placement in memory
 
@@ -280,7 +319,7 @@ Since binary search is slowed by branch mispredictions and waiting for memory, e
 
 - **Removing branches works.** Instruction counts of the three versions are within about 6% of each other, but the branchless version has no branch mispredictions and is 4.5 times faster at 20,000 items.
 - **The bottleneck then moves to memory.** At 5 million items, 70.6% of the branchless version's loss comes from memory, so it is only 1.9 times faster. The cost of waiting for memory was therefore present in the original too, but was mostly attributed to branch mispredictions.
-- **Rearranging the data reduces the waiting further.** The Eytzinger layout lowers Memory Bound to 37.0% and is 3.5 times faster than the original at 5 million items. It is the fastest from 500,000 items up, while the branchless version is faster at 100,000 items and below.
+- **Rearranging the data reduces the waiting further.** The Eytzinger layout lowers Memory Bound to 37.0% and is 3.5 times faster than the original at 5 million items. It is the fastest from 500,000 items up, while the branchless version is faster at 100,000 items and below. This agrees with Khuong and Morin [[5]](#references).
 
 The price is that building the Eytzinger layout needs temporary space of the same length, and it does not lend itself to insertions, deletions or range queries, so it suits only data that does not change. Build times of both versions are within about 5% of the original. Times are 5-seed means from the release build; VTune metrics come from the `-O2` build with a single seed.
 
@@ -344,12 +383,12 @@ The i7-12700H also has lower-power E-cores. This section runs the same benchmark
 
 Dots are geometric means over 5 seeds, and lines run from the minimum to the maximum.
 
-- **The E-core is 33% slower on average but does not save energy.** Over all items it uses 9% more, and 4–11% more for each of the 5 seeds. Mean power of the whole CPU falls from about 27 W to 22 W, which is not enough to offset the longer time. The whole CPU still draws about 10–21 W when idle, and this adds up the longer the work takes; this is the suspected main reason.
+- **The E-core is 33% slower on average but does not save energy.** Over all items it uses 9% more, and 4–11% more for each of the 5 seeds. Mean power of the whole CPU falls from about 27 W to 22 W, which is not enough to offset the longer time. The whole CPU still draws about 10–21 W when idle, and this adds up the longer the work takes; this is the suspected main reason. Schöne et al. measured whole-system energy on the same processor generation and also found P-cores more efficient for memory-bound code, noting that the result is influenced by the power of shared components [[14]](#references).
 - **The gap depends on the algorithm.** Quicksort on nearly sorted data suits the E-core least, at 2.5 times the time and 1.8 times the energy. Traversing and searching the linked list is faster on the E-core and uses less energy. The different caches of the two core types may be the reason, but this was not verified. The red-black tree is only 5–21% slower on the E-core and uses the same energy or up to 17% less, though this is within the variation between seeds.
 - **The best algorithm hardly changes.** Across 18 comparisons by purpose and distribution, the best choice is identical in 14 for time and 16 for energy. In the others, only the set of tied options grows or shrinks, and the original best is always still in it (differences within 20% for time and 30% for energy count as ties).
 - **The break-even point moves.** On nearly sorted data, the number of queries at which the hash table starts to use less total energy than the sorted array rises from about 330,000 on the P-core to about 450,000 on the E-core. Automatic selection should therefore still be recalibrated after changing cores.
 
-Energy here includes the idle power of the whole CPU. The conclusion is therefore that moving a single task to an E-core does not save energy, not that E-cores themselves are less efficient. Results may differ when several tasks run at once, or on devices with very low idle power.
+Energy here includes the idle power of the whole CPU. The conclusion is therefore that moving a single task to an E-core does not save energy, not that E-cores themselves are less efficient. Results may differ when several tasks run at once, or on devices with very low idle power. One study that subtracts baseline energy did measure lower energy on E-cores for some work [[15]](#references).
 
 ## 8. Recommendations
 
@@ -367,7 +406,7 @@ Energy here includes the idle power of the whole CPU. The conclusion is therefor
 
 ## 9. Automatic algorithm selection
 
-The recommendations in section 8 require human judgement. This project goes a step further with automatic selection: the program samples the data, then picks the algorithm expected to take the least time or energy.
+The recommendations in section 8 require human judgement. This project goes a step further with automatic selection: the program samples the data, then picks the algorithm expected to take the least time or energy. This is an instance of the algorithm selection problem set out by Rice [[16]](#references).
 
 ### 9.1 Method
 
@@ -461,7 +500,7 @@ The sorted array is cheaper to build and the hash table cheaper to query. From t
 
 Three things in this project cannot be carried over to edge devices:
 
-- **Absolute values and ratios.** Edge devices differ from laptops in power, cache and memory architecture, so the ratios and even the rankings may change.
+- **Absolute values and ratios.** Edge devices differ from laptops in power, cache and memory architecture, so the ratios and even the rankings may change. Whether finishing early to sleep early saves the most energy also depends on the hardware [[12]](#references).
 - **Whole-device energy.** Only the CPU was measured, not DRAM, wireless transmission or sensors.
 - **Energy control.** This project can pick algorithms that use less energy, but it does not adjust CPU frequency, scheduling or sleep.
 
@@ -477,10 +516,32 @@ Next steps, in order:
 - **Seeds vary more at 5 million items.** Random data mostly varies by 12–47%. Even building an array, which does not depend on the content, varies by 16%, which points to changes in the environment; the cause has not been found. Random and nearly sorted data were measured twice, with means within 13% of each other, and this report uses the second set.
 - **5 million items and 1 to 4 million items were tested at different times,** so the slope of the last segment in section 3.1 should not be over-interpreted.
 - **The curves in section 3.3 have a bump at 3 million items.** Nearly sorted and highly duplicate data are slow at this size, and still were when measured again. However, some operations on random data also slowed down in that repeat, so the state of the system is the suspected cause; it has not been confirmed. The charts use the original data. Section 3.3 and the two sections before it come from different runs, so values for the same item differ slightly.
-- **Energy has limited precision.** Readings include background programs. Most items vary by 15–45% between seeds, and a few by 85–89%. The first test of highly duplicate data was disturbed, so this report uses the repeated results. Net energy after subtracting idle power was poorly reproducible and is not used. DRAM energy cannot be measured, because the reading on this computer is always 0.
+- **Energy has limited precision.** Readings include background programs. Most items vary by 15–45% between seeds, and a few by 85–89%. The first test of highly duplicate data was disturbed, so this report uses the repeated results. Net energy after subtracting idle power was poorly reproducible and is not used. RAPL has also been found inaccurate in low-power states [[14]](#references), so idle power readings should be treated with care. DRAM energy cannot be measured, because the reading on this computer is always 0.
 - **Two seeds in the E-core comparison were measured again.** When seeds 777 and 2026 were first measured on the E-core, the whole CPU drew about 10 W more than for the other seeds. This was judged to be interference from background programs, so both core types were measured again; the first repeat of 777 was still disturbed and was repeated once more. With all the first-run data, the E-core would use 30% more energy instead of 9%, with almost the same time ratio. The 3 undisturbed seeds on their own give 4–10% more, consistent with the adopted results. A system process also kept about one logical processor busy throughout the tests; its source has not been found, and it affects both core types.
 - **The VTune analysis covers only the operations in section 5,** with a single seed. It shows that stalls and slowdowns occur together, but there was no controlled experiment that changed the cache size. Cache-related explanations for other operations are still conjecture.
 - **The tests of the standard library, the improved binary searches and continuous updates measured time only,** not energy, and ran at a different time from section 2, so values should not be compared across sections.
+
+## References
+
+1. Shi, W., Cao, J., Zhang, Q., Li, Y., & Xu, L. (2016). Edge Computing: Vision and Challenges. *IEEE Internet of Things Journal*, 3(5), 637–646. [doi:10.1109/JIOT.2016.2579198](https://doi.org/10.1109/JIOT.2016.2579198)
+2. Shao, Z., Reppy, J. H., & Appel, A. W. (1994). Unrolling Lists. *Proceedings of the 1994 ACM Conference on LISP and Functional Programming*, 185–195. [doi:10.1145/182409.182453](https://doi.org/10.1145/182409.182453)
+3. Chilimbi, T. M., Hill, M. D., & Larus, J. R. (1999). Cache-Conscious Structure Layout. *Proceedings of the ACM SIGPLAN 1999 Conference on Programming Language Design and Implementation*, 1–12. [doi:10.1145/301618.301633](https://doi.org/10.1145/301618.301633)
+4. LaMarca, A., & Ladner, R. E. (1999). The Influence of Caches on the Performance of Sorting. *Journal of Algorithms*, 31(1), 66–104. [doi:10.1006/jagm.1998.0985](https://doi.org/10.1006/jagm.1998.0985)
+5. Khuong, P.-V., & Morin, P. (2017). Array Layouts for Comparison-Based Searching. *ACM Journal of Experimental Algorithmics*, 22, 1–39. [doi:10.1145/3053370](https://doi.org/10.1145/3053370)
+6. Hoare, C. A. R. (1962). Quicksort. *The Computer Journal*, 5(1), 10–16. [doi:10.1093/comjnl/5.1.10](https://doi.org/10.1093/comjnl/5.1.10)
+7. Musser, D. R. (1997). Introspective Sorting and Selection Algorithms. *Software: Practice and Experience*, 27(8), 983–993. [doi:10.1002/…AID-SPE117](https://doi.org/10.1002/%28SICI%291097-024X%28199708%2927%3A8%3C983%3A%3AAID-SPE117%3E3.0.CO%3B2-%23)
+8. Estivill-Castro, V., & Wood, D. (1992). A Survey of Adaptive Sorting Algorithms. *ACM Computing Surveys*, 24(4), 441–476. [doi:10.1145/146370.146381](https://doi.org/10.1145/146370.146381)
+9. Guibas, L. J., & Sedgewick, R. (1978). A Dichromatic Framework for Balanced Trees. *19th Annual Symposium on Foundations of Computer Science*, 8–21. [doi:10.1109/SFCS.1978.3](https://doi.org/10.1109/SFCS.1978.3)
+10. Bunse, C., Höpfner, H., Mansour, E., & Roychoudhury, S. (2009). Exploring the Energy Consumption of Data Sorting Algorithms in Embedded and Mobile Environments. *2009 Tenth International Conference on Mobile Data Management*, 600–607. [doi:10.1109/MDM.2009.103](https://doi.org/10.1109/MDM.2009.103)
+11. Hasan, S., King, Z., Hafiz, M., Sayagh, M., Adams, B., & Hindle, A. (2016). Energy Profiles of Java Collections Classes. *Proceedings of the 38th International Conference on Software Engineering*, 225–236. [doi:10.1145/2884781.2884869](https://doi.org/10.1145/2884781.2884869)
+12. Hoffmann, H. (2013). Racing and Pacing to Idle: An Evaluation of Heuristics for Energy-Aware Resource Allocation. *Proceedings of the Workshop on Power-Aware Computing and Systems*, 1–5. [doi:10.1145/2525526.2525854](https://doi.org/10.1145/2525526.2525854)
+13. Kumar, R., Farkas, K. I., Jouppi, N. P., Ranganathan, P., & Tullsen, D. M. (2003). Single-ISA Heterogeneous Multi-Core Architectures: The Potential for Processor Power Reduction. *36th Annual IEEE/ACM International Symposium on Microarchitecture*, 81–92. [doi:10.1109/MICRO.2003.1253185](https://doi.org/10.1109/MICRO.2003.1253185)
+14. Schöne, R., Velten, M., Hackenberg, D., & Ilsche, T. (2024). Energy Efficiency Features of the Intel Alder Lake Architecture. *Proceedings of the 15th ACM/SPEC International Conference on Performance Engineering*, 95–106. [doi:10.1145/3629526.3645040](https://doi.org/10.1145/3629526.3645040)
+15. Żytko, D., & Badurowicz, M. (2025). Analysis of Performance and Energy Efficiency of Processors with Hybrid Architecture. *Journal of Computer Sciences Institute*, 34, 54–59. [doi:10.35784/jcsi.6690](https://doi.org/10.35784/jcsi.6690)
+16. Rice, J. R. (1976). The Algorithm Selection Problem. *Advances in Computers*, 15, 65–118. [doi:10.1016/S0065-2458(08)60520-3](https://doi.org/10.1016/S0065-2458%2808%2960520-3)
+17. Khan, K. N., Hirki, M., Niemi, T., Nurminen, J. K., & Ou, Z. (2018). RAPL in Action: Experiences in Using RAPL for Power Measurements. *ACM Transactions on Modeling and Performance Evaluation of Computing Systems*, 3(2), 1–26. [doi:10.1145/3177754](https://doi.org/10.1145/3177754)
+18. Yasin, A. (2014). A Top-Down Method for Performance Analysis and Counters Architecture. *2014 IEEE International Symposium on Performance Analysis of Systems and Software*, 35–44. [doi:10.1109/ISPASS.2014.6844459](https://doi.org/10.1109/ISPASS.2014.6844459)
+19. Mytkowicz, T., Diwan, A., Hauswirth, M., & Sweeney, P. F. (2009). Producing Wrong Data Without Doing Anything Obviously Wrong! *Proceedings of the 14th International Conference on Architectural Support for Programming Languages and Operating Systems*, 265–276. [doi:10.1145/1508244.1508275](https://doi.org/10.1145/1508244.1508275)
 
 ## Appendix: data sources and reproduction
 

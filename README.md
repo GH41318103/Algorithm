@@ -14,7 +14,7 @@
 
 | 文件 | 內容 | 適合的時機 |
 | :--- | :--- | :--- |
-| [report.md](report.md) | 評測報告：結果、分析、選用建議與限制 | 想知道結論 |
+| [report.md](report.md) | 評測報告：研究動機、相關研究、結果、分析、選用建議與限制 | 想知道結論 |
 | [specification.md](docs/specification.md) | 專題規格：系統架構、8 種演算法與理論複雜度 | 想了解測什麼、為什麼測 |
 | [test_method.md](docs/test_method.md) | 測試方法：三種資料的產生方式與評測流程 | 想了解怎麼測 |
 | [random_numbers.md](docs/random_numbers.md) | 亂數產生：C++ `<random>` 的原理與使用注意 | 想了解資料為何可重現 |

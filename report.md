@@ -21,6 +21,45 @@
 7. **找出原因後，二分搜尋快了 3.5 倍。** VTune 指出它慢在分支預測錯誤與等待記憶體。據此改用無分支寫法並重新排列資料後，500 萬筆的查詢由 21.4 降為 6.2 ms（第 5.3 節）。
 8. **紅黑樹適合邊更新邊查範圍的工作。** 100 萬筆、含 10% 範圍查詢時，它比排序陣列快約 51 倍，比雜湊表快約 1,500 倍；沒有範圍查詢時則是雜湊表最快（第 4.4 節）。
 
+## 研究動機與目的
+
+課本以時間複雜度比較演算法，但複雜度相同的演算法，實際速度可能相差很大：複雜度不反映資料在記憶體中的位置、快取與分支預測的影響，也沒有說明要消耗多少能量。能量在邊緣運算中尤其重要，因為這類裝置常受電池續航限制 [[1]](#參考文獻)。
+
+因此，本專題想回答四個問題：
+
+1. 複雜度相同的演算法，實際速度相差多少？資料量與資料分布會不會改變排名？
+2. 差距從何而來？能否從硬體的行為找到原因，並據此改良？
+3. 較快的演算法是否也較省電？改用省電核心後是否仍然如此？
+4. 能否讓程式依資料特性，自動選出合適的演算法？
+
+四個問題依序由第 2 至 4 節、第 5 節、第 7 節與第 9 節回答。
+
+## 相關研究
+
+**記憶體與快取。** 分塊鏈結串列讓多個元素共用一個指標，以節省空間並加快走訪 [[2]](#參考文獻)。Chilimbi 等人指出，仔細安排節點的位置，可以改善使用指標的程式的快取表現 [[3]](#參考文獻)。LaMarca 與 Ladner 重新調整三種排序以配合快取，總執行時間都因此縮短 [[4]](#參考文獻)。Khuong 與 Morin 比較多種陣列排列，發現資料量小時以排序陣列加上良好的二分搜尋最快，資料量大時通常是 Eytzinger 排列最快 [[5]](#參考文獻)。
+
+**排序與搜尋結構。** 本專題的快速排序源自 Hoare [[6]](#參考文獻)。內省排序在遞迴過深時改用堆積排序，避免退化為 O(N²) [[7]](#參考文獻)。自適應排序的研究則同時以資料量與資料的混亂程度來描述成本 [[8]](#參考文獻)，本專題加入近乎已排序資料，也是為了觀察這項影響。紅黑樹的架構來自 Guibas 與 Sedgewick [[9]](#參考文獻)。
+
+**演算法的能量。** Bunse 等人在嵌入式與行動裝置上發現，不同排序的能量不同，且與時間複雜度沒有直接對應 [[10]](#參考文獻)。Hasan 等人量測 Java 的資料結構，選錯時可能多耗 300% 的能量 [[11]](#參考文獻)。
+
+**處理器的節能策略。** 「及早完成、及早休眠」不一定最省電：Hoffmann 發現它在較舊的機器上接近最佳，在較新的機器上，最佳配置則比它好 35% 以上 [[12]](#參考文獻)。混合不同核心的處理器在模擬中可大幅節能 [[13]](#參考文獻)；但實際量測 Intel 混合架構的結果並不一致，會隨工作類型而變 [[14]](#參考文獻)[[15]](#參考文獻)。
+
+**演算法選擇。** Rice 將「依問題特性選擇演算法」整理成一般性的模型 [[16]](#參考文獻)，第 9 節的自動選擇即屬於這類問題。
+
+**量測方法。** 有研究發現，RAPL 的讀數與插座端量到的功率高度相關 [[17]](#參考文獻)，但在低功耗狀態下並不準確 [[14]](#參考文獻)。第 5 節的 VTune 指標依據 Top-Down 分析法 [[18]](#參考文獻)。此外，看似無關的實驗設定也可能造成偏差 [[19]](#參考文獻)，因此第 7.1 節輪流決定兩種核心的測試順序。
+
+### 與本專題結果的對照
+
+| 文獻的發現 | 本專題的結果 | 比較 |
+| :--- | :--- | :--- |
+| 資料量小用二分搜尋，大時用 Eytzinger 排列 [[5]](#參考文獻) | 10 萬筆以下無分支版較快，50 萬筆以上 Eytzinger 最快（第 5.3 節） | 一致 |
+| 能量與時間複雜度沒有直接對應 [[10]](#參考文獻) | 兩種排序平均都是 O(N log N)，但近乎已排序資料的能量相差約 2.6 倍（第 7 節） | 一致 |
+| P-Core 比 E-Core 快 1.3–3.2 倍 [[15]](#參考文獻) | 平均快 1.33 倍，各項目為 0.62–2.48 倍（第 7.1 節） | 平均相近，但鏈結串列例外 |
+| 扣除基準能量後，E-Core 在部分工作最多省 17%，部分則是 P-Core 較省 [[15]](#參考文獻) | 未扣除閒置功耗，E-Core 平均多耗 9%（第 7.1 節） | 能量的定義不同，不能直接比較 |
+| 以整機能量計算，記憶體密集的運算由 P-Core 較省 [[14]](#參考文獻) | 整顆 CPU 的能量，也是 P-Core 平均較省（第 7.1 節） | 方向相同，但工作與量測範圍不同 |
+
+本專題與上述研究的差別，在於以同一套程式與測試條件，同時比較執行時間、記憶體用量與能量，再將量測結果用於改良二分搜尋與自動選擇。
+
 ## 1. 測試方法
 
 ### 環境
@@ -166,7 +205,7 @@
 | 40,000 | 106.5 | 0.23 |
 | 80,000 | 441.5 | 0.46 |
 
-首元素 pivot 在資料量加倍時，時間約變為 4 倍，符合 O(N²)；三數取中約為 2 倍。8 萬筆時兩者相差約 957 倍，可見 pivot 的選擇非常重要。
+首元素 pivot 在資料量加倍時，時間約變為 4 倍，符合 O(N²)；三數取中約為 2 倍。8 萬筆時兩者相差約 957 倍，可見 pivot 的選擇非常重要。內省排序則以限制遞迴深度的方式避免這種退化 [[7]](#參考文獻)。
 
 ### 4.2 節點在記憶體中的位置
 
@@ -280,7 +319,7 @@
 
 - **移除分支確實有效。** 三個版本的指令數相差約 6% 以內，但無分支版的分支預測錯誤降為 0，2 萬筆時快 4.5 倍。
 - **瓶頸隨後轉移到記憶體。** 無分支版在 500 萬筆時有 70.6% 的損失來自記憶體，因此只快 1.9 倍。這表示等待記憶體的成本在原版中確實存在，只是多半歸在分支預測錯誤。
-- **重新排列資料可再減少等待。** Eytzinger 排列將 Memory Bound 降為 37.0%，在 500 萬筆時比原版快 3.5 倍；50 萬筆以上都是它最快，10 萬筆以下則是無分支版較快。
+- **重新排列資料可再減少等待。** Eytzinger 排列將 Memory Bound 降為 37.0%，在 500 萬筆時比原版快 3.5 倍；50 萬筆以上都是它最快，10 萬筆以下則是無分支版較快，與 Khuong 和 Morin 的結論一致 [[5]](#參考文獻)。
 
 代價是 Eytzinger 排列建立時需要等長的暫存空間，也不便於插入、刪除或範圍查詢，因此只適合固定不變的資料。兩者的建立時間與原版相差在 5% 左右以內。時間取自正式版本、5 個種子平均；VTune 指標取自 `-O2` 版本、單一種子。
 
@@ -344,12 +383,12 @@ i7-12700H 另有較省電的 E-Core。本節在兩種核心上執行相同的評
 
 圖中的點為 5 個種子的幾何平均，橫線為最小到最大值。
 
-- **E-Core 平均慢 33%，但沒有更省電，** 全部項目平均反而多用 9% 的能量，5 個種子各為多 4–11%。執行期間整顆 CPU 的平均功率由約 27 W 降到 22 W，降幅不足以抵銷變長的時間。閒置時整顆 CPU 仍需約 10–21 W，拖得越久，這部分累積越多，推測是主要原因。
+- **E-Core 平均慢 33%，但沒有更省電，** 全部項目平均反而多用 9% 的能量，5 個種子各為多 4–11%。執行期間整顆 CPU 的平均功率由約 27 W 降到 22 W，降幅不足以抵銷變長的時間。閒置時整顆 CPU 仍需約 10–21 W，拖得越久，這部分累積越多，推測是主要原因。Schöne 等人量測同一代處理器的整機能量，也發現記憶體密集的運算由 P-Core 較省電，並指出結果受共用元件的耗電影響 [[14]](#參考文獻)。
 - **差距因演算法而異。** 以快速排序處理近乎已排序資料最不適合 E-Core，時間為 2.5 倍、能量為 1.8 倍。鏈結串列的走訪與搜尋則是 E-Core 較快，能量也較低；兩種核心的快取不同可能是原因，但未驗證。紅黑樹在 E-Core 上只慢 5–21%，能量則持平或少至 17%，但仍在種子差異的範圍內。
 - **最佳演算法幾乎不變。** 依用途與分布分成 18 組比較，最佳者完全相同的，時間有 14 組、能量有 16 組。其餘各組只是並列的名單增減，原本最佳者都仍在其中（時間差 20%、能量差 30% 以內視為並列）。
 - **平衡點會移動。** 近乎已排序資料中，雜湊表總能量開始低於排序陣列的查詢次數，由 P-Core 的約 33 萬次增加到 E-Core 的約 45 萬次。因此換核心後，自動選擇仍應重新校準。
 
-這裡的能量包含整顆 CPU 的閒置功耗，因此結論是「單獨執行一項工作時，換到 E-Core 不會省電」，不代表 E-Core 本身效率較差。若同時執行多項工作，或裝置的閒置功耗很低，結果可能不同。
+這裡的能量包含整顆 CPU 的閒置功耗，因此結論是「單獨執行一項工作時，換到 E-Core 不會省電」，不代表 E-Core 本身效率較差。若同時執行多項工作，或裝置的閒置功耗很低，結果可能不同；先扣除基準能量的研究，就在部分工作上量到 E-Core 較省電 [[15]](#參考文獻)。
 
 ## 8. 選用建議
 
@@ -367,7 +406,7 @@ i7-12700H 另有較省電的 E-Core。本節在兩種核心上執行相同的評
 
 ## 9. 自動選擇演算法
 
-第 8 節的建議需要人工判斷。本專題進一步實作自動選擇：程式先抽樣了解資料，再選出預期最省時或最省電的演算法。
+第 8 節的建議需要人工判斷。本專題進一步實作自動選擇：程式先抽樣了解資料，再選出預期最省時或最省電的演算法，屬於 Rice 所整理的演算法選擇問題 [[16]](#參考文獻)。
 
 ### 9.1 方法
 
@@ -461,7 +500,7 @@ i7-12700H 另有較省電的 E-Core。本節在兩種核心上執行相同的評
 
 本專題有三點不能延伸到邊緣裝置：
 
-- **絕對數值與倍率。** 邊緣裝置的功耗、快取與記憶體架構都和筆電不同，倍率甚至排名都可能改變。
+- **絕對數值與倍率。** 邊緣裝置的功耗、快取與記憶體架構都和筆電不同，倍率甚至排名都可能改變。「及早完成、及早休眠」是否最省電，也取決於硬體 [[12]](#參考文獻)。
 - **整機能耗。** 量測只涵蓋 CPU，不含 DRAM、無線傳輸與感測器。
 - **能耗控制。** 本專題能自動選擇較省電的演算法，但沒有調整 CPU 頻率、排程或休眠。
 
@@ -477,10 +516,32 @@ i7-12700H 另有較省電的 E-Core。本節在兩種核心上執行相同的評
 - **500 萬筆的種子差異較大。** 隨機資料多在 12–47%，連不受內容影響的陣列建立也有 16%，表示有環境變動，原因尚未查明。隨機與近乎已排序資料測過兩次，平均相差在 13% 以內，本報告採用第二次。
 - **500 萬筆與 100 萬至 400 萬筆在不同時段測試，** 3.1 節曲線最後一段的斜率不宜過度解讀。
 - **3.3 節的曲線在 300 萬筆處有凸起。** 近乎已排序與高重複資料在這一級偏慢，重測後仍然如此；但重測時，隨機資料的部分操作也變慢，因此推測是系統狀態所致，原因尚未查明。圖中採用原始數據。3.3 節與前兩小節是不同次的測試，同一項目的數值會略有出入。
-- **能量的精確度有限。** 讀數包含背景程式，多數項目的種子差異為 15–45%，少數達 85–89%。高重複資料的第一次測試受到干擾，本報告採用重測結果。扣除閒置後的淨能量重現性不佳，因此未採用。DRAM 能量無法量測，因為這台電腦的讀數一直為 0。
+- **能量的精確度有限。** 讀數包含背景程式，多數項目的種子差異為 15–45%，少數達 85–89%。高重複資料的第一次測試受到干擾，本報告採用重測結果。扣除閒置後的淨能量重現性不佳，因此未採用；另有研究指出 RAPL 在低功耗狀態下並不準確 [[14]](#參考文獻)，閒置功率的讀數也須謹慎看待。DRAM 能量無法量測，因為這台電腦的讀數一直為 0。
 - **E-Core 比較有兩個種子經過重測。** 種子 777 與 2026 第一次在 E-Core 上量測時，整顆 CPU 的功率比其他種子高約 10 W，判斷受到背景程式干擾，因此兩種核心都重測；777 的第一次重測仍受干擾，又再測一次。若採用第一次的全部數據，E-Core 的能量會多 30% 而不是 9%，時間倍率則幾乎相同；未受干擾的 3 個種子單獨計算為多 4–10%，與採用的結果一致。測試期間另有系統程序持續占用約一顆邏輯處理器，來源尚未查明，兩種核心都受影響。
 - **VTune 分析只涵蓋第 5 節的操作，** 且只用單一種子。結果顯示停頓與變慢同時出現，但沒有改變快取大小做對照實驗；其他操作與快取有關的解釋仍是推測。
 - **標準函式庫、改良版二分搜尋與持續更新的測試只量測時間，** 沒有量測能量，且與第 2 節在不同時段執行，不宜跨節比較數值。
+
+## 參考文獻
+
+1. Shi, W., Cao, J., Zhang, Q., Li, Y., & Xu, L. (2016). Edge Computing: Vision and Challenges. *IEEE Internet of Things Journal*, 3(5), 637–646. [doi:10.1109/JIOT.2016.2579198](https://doi.org/10.1109/JIOT.2016.2579198)
+2. Shao, Z., Reppy, J. H., & Appel, A. W. (1994). Unrolling Lists. *Proceedings of the 1994 ACM Conference on LISP and Functional Programming*, 185–195. [doi:10.1145/182409.182453](https://doi.org/10.1145/182409.182453)
+3. Chilimbi, T. M., Hill, M. D., & Larus, J. R. (1999). Cache-Conscious Structure Layout. *Proceedings of the ACM SIGPLAN 1999 Conference on Programming Language Design and Implementation*, 1–12. [doi:10.1145/301618.301633](https://doi.org/10.1145/301618.301633)
+4. LaMarca, A., & Ladner, R. E. (1999). The Influence of Caches on the Performance of Sorting. *Journal of Algorithms*, 31(1), 66–104. [doi:10.1006/jagm.1998.0985](https://doi.org/10.1006/jagm.1998.0985)
+5. Khuong, P.-V., & Morin, P. (2017). Array Layouts for Comparison-Based Searching. *ACM Journal of Experimental Algorithmics*, 22, 1–39. [doi:10.1145/3053370](https://doi.org/10.1145/3053370)
+6. Hoare, C. A. R. (1962). Quicksort. *The Computer Journal*, 5(1), 10–16. [doi:10.1093/comjnl/5.1.10](https://doi.org/10.1093/comjnl/5.1.10)
+7. Musser, D. R. (1997). Introspective Sorting and Selection Algorithms. *Software: Practice and Experience*, 27(8), 983–993. [doi:10.1002/…AID-SPE117](https://doi.org/10.1002/%28SICI%291097-024X%28199708%2927%3A8%3C983%3A%3AAID-SPE117%3E3.0.CO%3B2-%23)
+8. Estivill-Castro, V., & Wood, D. (1992). A Survey of Adaptive Sorting Algorithms. *ACM Computing Surveys*, 24(4), 441–476. [doi:10.1145/146370.146381](https://doi.org/10.1145/146370.146381)
+9. Guibas, L. J., & Sedgewick, R. (1978). A Dichromatic Framework for Balanced Trees. *19th Annual Symposium on Foundations of Computer Science*, 8–21. [doi:10.1109/SFCS.1978.3](https://doi.org/10.1109/SFCS.1978.3)
+10. Bunse, C., Höpfner, H., Mansour, E., & Roychoudhury, S. (2009). Exploring the Energy Consumption of Data Sorting Algorithms in Embedded and Mobile Environments. *2009 Tenth International Conference on Mobile Data Management*, 600–607. [doi:10.1109/MDM.2009.103](https://doi.org/10.1109/MDM.2009.103)
+11. Hasan, S., King, Z., Hafiz, M., Sayagh, M., Adams, B., & Hindle, A. (2016). Energy Profiles of Java Collections Classes. *Proceedings of the 38th International Conference on Software Engineering*, 225–236. [doi:10.1145/2884781.2884869](https://doi.org/10.1145/2884781.2884869)
+12. Hoffmann, H. (2013). Racing and Pacing to Idle: An Evaluation of Heuristics for Energy-Aware Resource Allocation. *Proceedings of the Workshop on Power-Aware Computing and Systems*, 1–5. [doi:10.1145/2525526.2525854](https://doi.org/10.1145/2525526.2525854)
+13. Kumar, R., Farkas, K. I., Jouppi, N. P., Ranganathan, P., & Tullsen, D. M. (2003). Single-ISA Heterogeneous Multi-Core Architectures: The Potential for Processor Power Reduction. *36th Annual IEEE/ACM International Symposium on Microarchitecture*, 81–92. [doi:10.1109/MICRO.2003.1253185](https://doi.org/10.1109/MICRO.2003.1253185)
+14. Schöne, R., Velten, M., Hackenberg, D., & Ilsche, T. (2024). Energy Efficiency Features of the Intel Alder Lake Architecture. *Proceedings of the 15th ACM/SPEC International Conference on Performance Engineering*, 95–106. [doi:10.1145/3629526.3645040](https://doi.org/10.1145/3629526.3645040)
+15. Żytko, D., & Badurowicz, M. (2025). Analysis of Performance and Energy Efficiency of Processors with Hybrid Architecture. *Journal of Computer Sciences Institute*, 34, 54–59. [doi:10.35784/jcsi.6690](https://doi.org/10.35784/jcsi.6690)
+16. Rice, J. R. (1976). The Algorithm Selection Problem. *Advances in Computers*, 15, 65–118. [doi:10.1016/S0065-2458(08)60520-3](https://doi.org/10.1016/S0065-2458%2808%2960520-3)
+17. Khan, K. N., Hirki, M., Niemi, T., Nurminen, J. K., & Ou, Z. (2018). RAPL in Action: Experiences in Using RAPL for Power Measurements. *ACM Transactions on Modeling and Performance Evaluation of Computing Systems*, 3(2), 1–26. [doi:10.1145/3177754](https://doi.org/10.1145/3177754)
+18. Yasin, A. (2014). A Top-Down Method for Performance Analysis and Counters Architecture. *2014 IEEE International Symposium on Performance Analysis of Systems and Software*, 35–44. [doi:10.1109/ISPASS.2014.6844459](https://doi.org/10.1109/ISPASS.2014.6844459)
+19. Mytkowicz, T., Diwan, A., Hauswirth, M., & Sweeney, P. F. (2009). Producing Wrong Data Without Doing Anything Obviously Wrong! *Proceedings of the 14th International Conference on Architectural Support for Programming Languages and Operating Systems*, 265–276. [doi:10.1145/1508244.1508275](https://doi.org/10.1145/1508244.1508275)
 
 ## 附錄：資料來源與重現方式
 
