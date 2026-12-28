@@ -12,6 +12,7 @@ import csv
 import json
 from collections import defaultdict
 from pathlib import Path
+from statistics import geometric_mean
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "results"
@@ -160,6 +161,18 @@ def load_power():
     return [min(watts), max(watts)]
 
 
+def load_cores():
+    """E-Core 相對 P-Core 的倍率：同一種子、同一項目相除，再取幾何平均。"""
+    def read(core):
+        return {(r["distribution"], r["operation"], r["structure"], r["seed"]): r
+                for r in rows(f"core_{core}.csv")}
+
+    performance, efficiency = read("performance"), read("efficiency")
+    return {name: rounded(geometric_mean(float(efficiency[key][column]) / float(row[column])
+                                         for key, row in performance.items()))
+            for name, column in (("time", "median_time_ms"), ("energy", "cpu_package_energy_j"))}
+
+
 def load_hero():
     """節點散落時，鏈結串列走訪相對陣列的倍率。"""
     times = {row["structure"]: float(row["grand_average_ms"])
@@ -176,6 +189,7 @@ def main():
         "sorting": load_sorting(),
         "pivot": load_pivot(),
         "power": load_power(),
+        "cores": load_cores(),
         "growth": load_growth(),
         "largest": load_largest(),
         "searches": load_searches(),

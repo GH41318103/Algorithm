@@ -77,7 +77,7 @@ Headers are in `include/` and implementations in `src/`, with matching file name
 | `test_runner` | Warm-up, repeated timing, statistics and result comparison |
 | `csv_writer`, `options` | CSV output, command-line options |
 | `energy_meter` | Optional CPU energy measurement |
-| `platform`, `vtune_marker` | Timer, P-core pinning and UTF-8 console; ITT markers |
+| `platform`, `vtune_marker` | Timer, P-core or E-core pinning and UTF-8 console; ITT markers |
 
 To add an algorithm, create its `.h` and `.cpp`, add an entry to `make_all_cases()` in `src/benchmark_case.cpp` (set the last argument to `true` to make it optional and leave it out of the default benchmark), and add the `.cpp` to `CMakeLists.txt`. To show it in the charts, also add it to the name table in `tools/plot_results.py`.
 
@@ -157,7 +157,14 @@ After timing, each operation is repeated for another 2 seconds (adjustable with 
 - **Use `cpu_package_energy_j` as the main figure when comparing algorithms.** Net energy depends on the idle power estimate, so changes in background load can distort it noticeably or even make it negative. In two repeated runs on an i7-12700H with 1 million random items (hash table and both sorts), unsubtracted energy differed by 1–19%, while net energy differed by up to about 2 times. The energy charts therefore use unsubtracted energy.
 - In `energy_3d.png` only the white dots are measured. The surface is interpolated between them and is suited to seeing the overall shape; use `energy.png` to read or compare values.
 - Preparation such as restoring the input is excluded in proportion to its time, assuming it draws the same power as the operation itself.
-- Energy results are in the report, under [CPU energy](report.en.md#7-cpu-energy-1-million-items) and [relevance to energy saving in edge computing](report.en.md#10-relevance-to-energy-saving-in-edge-computing).
+- The three main programs run on a P-core by default. Add `--core efficiency` to use an E-core; this reports an error if the CPU has none. To compare the two core types:
+
+```powershell
+python tools\measure_cores.py    # measure both core types in turn, about 25 minutes; overwrites results\core_*.csv
+python tools\plot_cores.py       # print the ratios and draw the chart
+```
+
+- Energy results are in the report, under [CPU energy](report.en.md#7-cpu-energy-1-million-items), [do E-cores save energy](report.en.md#71-do-e-cores-save-energy) and [relevance to energy saving in edge computing](report.en.md#10-relevance-to-energy-saving-in-edge-computing).
 
 ## Automatic algorithm selection
 

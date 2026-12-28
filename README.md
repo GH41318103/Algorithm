@@ -77,7 +77,7 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 | `test_runner` | 暖機、重複計時、統計與結果比對 |
 | `csv_writer`、`options` | CSV 輸出、命令列參數 |
 | `energy_meter` | 選用的 CPU 能量量測 |
-| `platform`、`vtune_marker` | 計時器、P-Core 固定、UTF-8 主控台；ITT 標記 |
+| `platform`、`vtune_marker` | 計時器、固定於 P-Core 或 E-Core、UTF-8 主控台；ITT 標記 |
 
 新增演算法：建立 `.h`/`.cpp`，在 `src/benchmark_case.cpp` 的 `make_all_cases()` 加一筆（最後設為 `true` 即為選用，不列入預設評測），並將 `.cpp` 加入 `CMakeLists.txt`。若要出現在圖表中，再加入 `tools/plot_results.py` 的名稱表。
 
@@ -157,7 +157,14 @@ python tools\plot_results.py results\energy_summary.csv --output-dir results\ene
 - **比較演算法時以 `cpu_package_energy_j` 為主。** 淨能量取決於閒置功率的估計，背景負載變動時會明顯偏差，甚至為負值。在 i7-12700H 上以 100 萬筆隨機資料重測兩輪（雜湊表與兩種排序），未扣除的能量相差 1–19%，淨能量最多差到約 2 倍。能量圖因此使用未扣除的能量。
 - `energy_3d.png` 只有白點是實測值，曲面是點與點之間的內插，適合看整體起伏；要讀數值或比較請用 `energy.png`。
 - 還原輸入等準備工作依時間比例排除，並假設其功率與操作本身相同。
-- 能量結果見報告的 [CPU 能量](report.md#7-cpu-能量100-萬筆)與[與邊緣運算節能的關聯](report.md#10-與邊緣運算節能的關聯)。
+- 三個主程式預設固定在 P-Core 執行；加上 `--core efficiency` 可改用 E-Core，CPU 沒有 E-Core 時會報錯。比較兩種核心：
+
+```powershell
+python tools\measure_cores.py    # 輪流量測兩種核心，約 25 分鐘；會覆寫 results\core_*.csv
+python tools\plot_cores.py       # 印出倍率並繪圖
+```
+
+- 能量結果見報告的 [CPU 能量](report.md#7-cpu-能量100-萬筆)、[改用 E-Core 是否更省電](report.md#71-改用-e-core-是否更省電)與[與邊緣運算節能的關聯](report.md#10-與邊緣運算節能的關聯)。
 
 ## 自動選擇演算法
 

@@ -931,6 +931,7 @@ function drawDynamic() {
 // 各項節能議題對應的證據，數值取自 100 萬筆的能量評測。
 function drawEdge() {
   const { energy, power, evaluation } = DATA;
+  const [slower, extra] = [DATA.cores.time, DATA.cores.energy].map((ratio) => `${Math.round(100 * (ratio - 1))}%`);
   const mean = (operation, distribution, key) => energy[operation][distribution][key][0];
   const [hash, tree] = ["HashTable", "RedBlackTree"].map((key) => mean("Search/search", "random", key));
   const [quick, merge] = ["QuickSort", "MergeSort"].map((key) => mean("Sort/sort", "nearly_sorted", key));
@@ -944,6 +945,8 @@ function drawEdge() {
       t(`各項目的平均功率只在 ${watts} W 之間，差距遠小於執行時間，因此能量主要由時間決定`, `Mean power stays within ${watts} W, a far smaller spread than in execution time, so energy depends mainly on time`)],
     [t("不更換硬體也能節能", "Savings without new hardware"),
       t(`隨機資料查詢 10 萬次，雜湊表用 ${formatEnergy(hash)}，紅黑樹用 ${formatEnergy(tree)}，相差 ${formatTimes(tree / hash)} 倍`, `100,000 lookups on random data take ${formatEnergy(hash)} with the hash table and ${formatEnergy(tree)} with the red-black tree, ${formatTimes(tree / hash)} times as much`)],
+    [t("換用省電核心不一定省電", "Lower-power cores do not always save energy"),
+      t(`改用 E-Core，時間平均多 ${slower}，能量也多約 ${extra}`, `On an E-core, the work takes ${slower} longer on average and uses about ${extra} more energy`)],
     [t("依資料特性選擇", "Fit the algorithm to the data"),
       t(`近乎已排序的資料用合併排序，能量只有快速排序的 ${percent(tidy(merge / quick))}`, `On nearly sorted data, merge sort uses ${percent(tidy(merge / quick))} of quicksort's energy`)],
     [t("依整個工作週期選擇", "Choose for the whole duty cycle"),

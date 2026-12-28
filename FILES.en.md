@@ -93,7 +93,7 @@ Each also has a `.h` and a `.cpp` file.
 | `data_generator` | Generates random, nearly sorted and highly duplicate data and query keys from fixed seeds |
 | `memory_pool` | Preallocated memory pool for nodes, which can be placed adjacently or scattered |
 | `energy_meter` | Reads CPU energy through Windows counters |
-| `platform` | High-resolution timing, P-core pinning, UTF-8 console |
+| `platform` | High-resolution timing, P-core or E-core pinning, UTF-8 console |
 | `vtune_marker` | Marks test regions for VTune |
 | `options` | Parses the command-line options of `benchmark` |
 | `csv_writer` | Writes the results as CSV |
@@ -114,6 +114,8 @@ Each also has a `.h` and a `.cpp` file.
 | `tools/plot_results.py` | Draws charts from the `*_summary.csv` files of `benchmark`, including 3D charts |
 | `tools/plot_selection.py` | Draws the validation results of automatic selection |
 | `tools/plot_improvements.py` | Draws the results of the improved binary searches and dynamic workloads |
+| `tools/measure_cores.py` | Runs `benchmark` on a P-core and an E-core in turn |
+| `tools/plot_cores.py` | Compares time and energy on the two core types and draws the chart |
 | `tools/plot_english.py` | Uses the scripts above to draw the English charts for `report.en.md` |
 | `tools/build_web.py` | Combines the data with `web/src/` into `web/index.html` |
 | `tools/export_slides.py` | Exports the page's presentation to PDF |
@@ -169,6 +171,16 @@ Merged results replace the matching part of the first measurement with the repea
 | `dynamic_calibration.csv` | Calibration data for dynamic workloads |
 | `dynamic_evaluation.csv` | Validation results for dynamic workloads, 72 tasks |
 
+### P-core and E-core comparison
+
+One row per seed, 1 million items, with time and energy.
+
+| File | Contents |
+| :--- | :--- |
+| `core_performance.csv`, `core_efficiency.csv` | Results for the two core types, with seeds 777 and 2026 measured again; **used in the report** |
+| `archive/core_*_first_run.csv` | First measurement, with seeds 777 and 2026 disturbed |
+| `archive/core_*_rerun_777.csv` | First repeat of seed 777, rejected because it was still disturbed |
+
 ### VTune analysis (`results/vtune/`)
 
 The number in each file name is the data size in items.
@@ -189,6 +201,7 @@ The number in each file name is the data size in items.
 | `growth_full_charts/` | `growth_full_summary.csv` |
 | `energy_charts/` | `energy_merged_summary.csv` |
 | `selector_evaluation.png` | `selector_evaluation.csv` |
+| `core_comparison.png` | `core_performance.csv` and `core_efficiency.csv` |
 | `search_variants.png` | `search_variants_summary.csv` |
 | `dynamic_workload.png` | `dynamic_workload.csv` |
 | `en/` | English versions of the charts used in the report, with the same file names and data |

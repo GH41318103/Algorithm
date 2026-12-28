@@ -16,7 +16,7 @@ This project implements 8 data structures and algorithms in C++17 and compares t
 2. **The hash table is fastest for pure lookups.** On 5 million random items it is 7.4 times faster than binary search and about 26 times faster than the red-black tree, but it uses 4.7 times as much memory as the sorted array.
 3. **Each of the two hand-written sorts has its strengths.** Quicksort wins on random and highly duplicate data; merge sort is 4.6 times faster on nearly sorted data. The standard library's `std::sort` is never slower than either, so it should be preferred in practice (section 4.3).
 4. **Input order matters as much as the algorithm.** Building a red-black tree from random data takes 11.6 times as long as from nearly sorted data. VTune shows that the main difference is time spent waiting for main memory.
-5. **Faster usually also means less energy.** Mean power is about 19–37 W across operations, a far smaller spread than in execution time, so energy is mostly determined by time. This can guide the choice of energy-saving algorithms on edge devices (section 10), but still needs to be verified on real devices.
+5. **Faster usually also means less energy.** Mean power is about 19–37 W across operations, a far smaller spread than in execution time, so energy is mostly determined by time. On the lower-power E-core, the work takes 33% longer on average and uses about 9% more energy, while the best algorithm hardly changes (section 7.1). This can guide the choice of energy-saving algorithms on edge devices (section 10), but still needs to be verified on real devices.
 6. **Automatic selection comes close to the best choice.** The selector in this project samples the data to estimate its characteristics, then picks an algorithm. Over 480 validation tasks, its mean cost is only about 2% above the best choice known in hindsight, and it avoids quicksort's degradation (section 9).
 7. **Once the cause was found, binary search became 3.5 times faster.** VTune showed that it was slowed by branch mispredictions and waiting for memory. Rewriting it without branches and rearranging the data cut lookups on 5 million items from 21.4 to 6.2 ms (section 5.3).
 8. **The red-black tree suits workloads that mix updates with range queries.** With 1 million items and 10% range queries, it is about 51 times faster than the sorted array and about 1,500 times faster than the hash table. Without range queries, the hash table is fastest (section 4.4).
@@ -27,7 +27,7 @@ This project implements 8 data structures and algorithms in C++17 and compares t
 
 | Item | Details |
 | :--- | :--- |
-| CPU | Intel Core i7-12700H, pinned to one P-core |
+| CPU | Intel Core i7-12700H, pinned to one P-core (section 7.1 also tests an E-core) |
 | Memory | 16 GB |
 | System | Windows 11, plugged in, Turbo power profile |
 | Compiler | GCC 13.2 (MinGW-w64), CMake Release configuration |
@@ -323,6 +323,34 @@ The white dots are measured values, and the surface is interpolated between them
 - Energy rankings are broadly the same as for execution time. Building a red-black tree from random data uses the most, about 7.3 J, which is 6.1 times as much as the hash table.
 - On nearly sorted data, merge sort uses only 39% of quicksort's energy; on highly duplicate data, quicksort uses only 43% of merge sort's.
 
+### 7.1 Do E-cores save energy?
+
+The i7-12700H also has lower-power E-cores. This section runs the same benchmark on both core types (1 million items, 5 seeds), alternating which core goes first for each seed. The table shows the E-core cost relative to the P-core as "time / energy"; above 1 means the E-core is slower or uses more energy.
+
+| Operation | Algorithm | Random | Nearly sorted | Highly duplicate |
+| :--- | :--- | ---: | ---: | ---: |
+| Lookup | Hash table | 1.77 / 1.38 | 1.75 / 1.37 | 1.27 / 1.05 |
+| Lookup | Sorted array | 1.40 / 1.07 | 1.43 / 1.07 | 1.31 / 1.03 |
+| Lookup | Red-black tree | 1.21 / 1.00 | 1.18 / 0.91 | 1.14 / 0.86 |
+| Build | Hash table | 1.75 / 1.24 | 1.79 / 1.37 | 1.38 / 0.96 |
+| Build | Sorted array | 1.32 / 0.99 | 2.12 / 1.55 | 1.51 / 1.01 |
+| Build | Red-black tree | 1.20 / 0.96 | 1.10 / 0.90 | 1.05 / 0.83 |
+| Sort | Quicksort | 1.30 / 1.03 | 2.48 / 1.83 | 1.57 / 1.14 |
+| Sort | Merge sort | 1.34 / 1.02 | 1.81 / 1.29 | 1.47 / 1.20 |
+| Traverse | Array | 1.51 / 1.12 | 1.51 / 1.08 | 1.47 / 1.18 |
+| Traverse | Linked list | 0.75 / 0.72 | 0.62 / 0.66 | 0.71 / 0.92 |
+
+![E-core compared with P-core](results/en/core_comparison.png)
+
+Dots are geometric means over 5 seeds, and lines run from the minimum to the maximum.
+
+- **The E-core is 33% slower on average but does not save energy.** Over all items it uses 9% more, and 4–11% more for each of the 5 seeds. Mean power of the whole CPU falls from about 27 W to 22 W, which is not enough to offset the longer time. The whole CPU still draws about 10–21 W when idle, and this adds up the longer the work takes; this is the suspected main reason.
+- **The gap depends on the algorithm.** Quicksort on nearly sorted data suits the E-core least, at 2.5 times the time and 1.8 times the energy. Traversing and searching the linked list is faster on the E-core and uses less energy. The different caches of the two core types may be the reason, but this was not verified. The red-black tree is only 5–21% slower on the E-core and uses the same energy or up to 17% less, though this is within the variation between seeds.
+- **The best algorithm hardly changes.** Across 18 comparisons by purpose and distribution, the best choice is identical in 14 for time and 16 for energy. In the others, only the set of tied options grows or shrinks, and the original best is always still in it (differences within 20% for time and 30% for energy count as ties).
+- **The break-even point moves.** On nearly sorted data, the number of queries at which the hash table starts to use less total energy than the sorted array rises from about 330,000 on the P-core to about 450,000 on the E-core. Automatic selection should therefore still be recalibrated after changing cores.
+
+Energy here includes the idle power of the whole CPU. The conclusion is therefore that moving a single task to an E-core does not save energy, not that E-cores themselves are less efficient. Results may differ when several tasks run at once, or on devices with very low idle power.
+
 ## 8. Recommendations
 
 | Need | Recommendation | Notes |
@@ -410,6 +438,7 @@ Unless noted otherwise, energy values come from section 7 (1 million items, idle
 | :--- | :--- |
 | Energy can be saved without changing hardware | 100,000 lookups on random data take 92 mJ with the hash table and 993 mJ with the red-black tree, a difference of about 11 times |
 | Finish early, sleep early | Mean power is about 19–37 W, a far smaller spread than in execution time, so cutting time usually saves energy |
+| Lower-power cores do not always save energy | The E-core draws less power on average but takes 33% longer, so it uses about 9% more energy (section 7.1) |
 | Choose the algorithm to fit the data | On nearly sorted data, merge sort uses only 39% of quicksort's energy |
 | Reduce waiting for main memory | When building a red-black tree from random data, 42.5% is spent waiting for main memory (section 5) |
 | Select energy-saving algorithms automatically | The lowest-energy option was picked in all 60 energy validation tasks (section 9.3) |
@@ -438,7 +467,7 @@ Three things in this project cannot be carried over to edge devices:
 
 Next steps, in order:
 
-1. Use E-cores or limit the CPU frequency on the current laptop, and see whether the rankings change under power-saving conditions.
+1. Limit the CPU frequency on the current laptop, and see whether the rankings change. The E-core part is done, and the rankings hardly change (section 7.1).
 2. Port automatic selection to a real edge device, recalibrate it, and check whether its choices are still close to the best.
 3. Measure whole-device energy on the edge device with an external power meter, to verify the savings.
 
@@ -449,6 +478,7 @@ Next steps, in order:
 - **5 million items and 1 to 4 million items were tested at different times,** so the slope of the last segment in section 3.1 should not be over-interpreted.
 - **The curves in section 3.3 have a bump at 3 million items.** Nearly sorted and highly duplicate data are slow at this size, and still were when measured again. However, some operations on random data also slowed down in that repeat, so the state of the system is the suspected cause; it has not been confirmed. The charts use the original data. Section 3.3 and the two sections before it come from different runs, so values for the same item differ slightly.
 - **Energy has limited precision.** Readings include background programs. Most items vary by 15–45% between seeds, and a few by 85–89%. The first test of highly duplicate data was disturbed, so this report uses the repeated results. Net energy after subtracting idle power was poorly reproducible and is not used. DRAM energy cannot be measured, because the reading on this computer is always 0.
+- **Two seeds in the E-core comparison were measured again.** When seeds 777 and 2026 were first measured on the E-core, the whole CPU drew about 10 W more than for the other seeds. This was judged to be interference from background programs, so both core types were measured again; the first repeat of 777 was still disturbed and was repeated once more. With all the first-run data, the E-core would use 30% more energy instead of 9%, with almost the same time ratio. The 3 undisturbed seeds on their own give 4–10% more, consistent with the adopted results. A system process also kept about one logical processor busy throughout the tests; its source has not been found, and it affects both core types.
 - **The VTune analysis covers only the operations in section 5,** with a single seed. It shows that stalls and slowdowns occur together, but there was no controlled experiment that changed the cache size. Cache-related explanations for other operations are still conjecture.
 - **The tests of the standard library, the improved binary searches and continuous updates measured time only,** not energy, and ran at a different time from section 2, so values should not be compared across sections.
 
@@ -463,19 +493,21 @@ Next steps, in order:
 | Quicksort degradation | `pivot_first_summary.csv`, `pivot_median3_summary.csv` |
 | Scattered nodes | `scattered_summary.csv` |
 | Energy | `energy_merged_summary.csv` (first run: `energy_summary.csv`; repeat: `energy_rerun_summary.csv`) |
+| P-core and E-core | `core_performance.csv`, `core_efficiency.csv` (first run and rejected repeat: `archive/core_*.csv`) |
 | Automatic selection | `selector_calibration.csv`, `selector_evaluation.csv`, `selector_evaluation_energy.csv` |
 | Standard library comparison | `baseline_summary.csv` |
 | Improved binary searches | `search_variants_summary.csv` |
 | Continuous updates | `dynamic_workload.csv`, `dynamic_calibration.csv`, `dynamic_evaluation.csv` |
 | VTune | `vtune/` |
 
-Remove `_summary` from a [file name](FILES.en.md#benchmark-data-results) to get the data for each seed. `*_merged` files are merged results and have no per-seed file.
+Remove `_summary` from a [file name](FILES.en.md#benchmark-data-results) to get the data for each seed; `core_*` files already have one row per seed. `*_merged` files are merged results and have no per-seed file.
 
 ```powershell
 .\build\benchmark.exe
 .\build\benchmark.exe --sizes 1000000,2000000,3000000,4000000,5000000 --output results\repro_growth.csv
 .\build\benchmark.exe --sizes 20000,50000,100000,200000,500000,1000000,2000000,3000000,4000000,5000000 --output results\repro_growth_full.csv
 .\build\benchmark.exe --energy --sizes 1000000 --output results\repro_energy.csv
+python tools\measure_cores.py --output-dir results\repro_cores
 .\build\auto_select.exe calibrate --energy
 .\build\auto_select.exe evaluate
 .\build\auto_select.exe evaluate --energy

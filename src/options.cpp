@@ -95,6 +95,12 @@ DuplicateMode parse_duplicate_mode(const std::string& text) {
     throw std::invalid_argument("未知的重複模式：" + text);
 }
 
+CoreType parse_core(const std::string& text) {
+    if (text == "performance") return CoreType::Performance;
+    if (text == "efficiency") return CoreType::Efficiency;
+    throw std::invalid_argument("未知的核心種類：" + text);
+}
+
 // stream.eof() 確認文字全部讀完，因此 0.1x 之類的內容會被拒絕。
 double parse_ratio(const std::string& text) {
     std::istringstream stream(text);
@@ -182,6 +188,8 @@ void apply_option(Options& options, const std::string& name, const std::string& 
         runner.cases.pivot = parse_pivot(value);
     } else if (name == "--node-layout") {
         runner.cases.node_layout = parse_layout(value);
+    } else if (name == "--core") {
+        options.core = parse_core(value);
     } else if (name == "--output") {
         options.output = std::filesystem::path(value);
     } else {
@@ -240,7 +248,9 @@ std::string help_text() {
   --warmup N               計時前的暖機次數（預設 2）
   --queries N              搜尋結構的查詢次數（預設 100000）
   --linear-queries N       線性結構的查詢次數（預設 32）
-  --no-pin                 不固定 P-Core、不提高優先權
+  --core TYPE              固定的核心：performance（P-Core）或 efficiency（E-Core）
+                           （預設 performance）
+  --no-pin                 不固定核心、不提高優先權
 
 能量（整顆 CPU 的 RAPL Package 讀數）
   --energy                 計時後另外量測每次操作的能量，耗時較長

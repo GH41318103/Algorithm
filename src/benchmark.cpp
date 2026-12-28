@@ -24,7 +24,7 @@ int main(int argc, char* argv[]) {
         std::cout << "VTune ITT 標記：" << (VtuneTask::enabled() ? "啟用" : "未啟用") << '\n';
         // 必須在評測開始前固定核心，整個過程才會在同一種核心上執行。
         if (options.pin_core) {
-            std::cout << pin_to_performance_core() << '\n';
+            std::cout << pin_to_core(options.core) << '\n';
         }
 
         const auto records = TestRunner(options.runner).run();

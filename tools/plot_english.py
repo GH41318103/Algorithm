@@ -14,6 +14,7 @@ from pathlib import Path
 
 import matplotlib.text
 
+import plot_cores
 import plot_improvements
 import plot_results
 import plot_selection
@@ -45,6 +46,7 @@ TEXT = {
     "更新加範圍查詢\n50% 查詢、40% 更新、10% 範圍": "Updates and range queries\n50% lookup, 40% update, 10% range",
     "自動選擇": "automatic selection", "固定": "always ", "平均": "mean", "最差": "worst", " 個工作": " tasks",
     "相對最佳解的成本倍率（對數，1 為最佳）": "cost relative to the best choice (log, 1 is best)",
+    "E-Core 相對 P-Core 的倍率（對數）": "E-core cost relative to P-core (log)", "時間": "time", "能量": "energy",
     # 標點
     "（": " (", "）": ")", "：": ": ", "，": ", ", "。": ".",
 }
@@ -108,6 +110,8 @@ def main():
 
     sys.argv = ["plot_selection.py", "--output", str(OUTPUT / "selector_evaluation.png")]
     plot_selection.main()
+    sys.argv = ["plot_cores.py", "--output", str(OUTPUT / "core_comparison.png")]
+    plot_cores.main()
 
 
 if __name__ == "__main__":

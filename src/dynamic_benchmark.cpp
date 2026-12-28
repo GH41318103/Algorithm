@@ -238,7 +238,7 @@ int main(int argc, char* argv[]) {
         if (command != "run" && command != "calibrate" && command != "evaluate") {
             throw std::invalid_argument("未知的命令：" + command);
         }
-        std::cout << pin_to_performance_core() << '\n';
+        std::cout << pin_to_core() << '\n';
         if (command == "run") {
             run(settings);
         } else if (command == "calibrate") {

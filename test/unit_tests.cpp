@@ -381,6 +381,8 @@ void test_options() {
     CHECK((parse({"--sizes", "10,20,10"}).runner.sizes == std::vector<std::size_t>{10, 20}));
     CHECK(parse({"--pivot", "median3"}).runner.cases.pivot == PivotStrategy::MedianOfThree);
     CHECK(parse({"--help"}).show_help);
+    CHECK(parse({}).core == CoreType::Performance);
+    CHECK(parse({"--core", "efficiency"}).core == CoreType::Efficiency);
     CHECK(!parse({}).runner.measure_energy);
     CHECK(parse({"--energy", "--sizes", "10"}).runner.measure_energy);
     CHECK(parse({"--energy-seconds", "5"}).runner.measure_energy);
@@ -388,7 +390,7 @@ void test_options() {
 
     const std::vector<std::vector<const char*>> invalid = {
         {"--sizes", "0"},     {"--sizes", "-5"},      {"--sizes", "abc"}, {"--sizes"},
-        {"--algo", "Foo"},    {"--perturb", "2"},     {"--bogus", "1"},   {"--iterations", "0"},
+        {"--algo", "Foo"},    {"--core", "fast"},    {"--perturb", "2"},     {"--bogus", "1"},   {"--iterations", "0"},
         {"--energy-seconds", "0"}, {"--sizes", ","},     {"--perturb", "0.1x"}};
     for (const auto& args : invalid) {
         bool rejected = false;

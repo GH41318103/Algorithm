@@ -93,7 +93,7 @@
 | `data_generator` | 以固定種子產生隨機、近乎已排序與高重複的資料及查詢鍵 |
 | `memory_pool` | 節點用的預先配置記憶體池，可設定節點連續或散落 |
 | `energy_meter` | 透過 Windows 計數器讀取 CPU 能量 |
-| `platform` | 高解析度計時、固定於 P-Core、主控台 UTF-8 設定 |
+| `platform` | 高解析度計時、固定於 P-Core 或 E-Core、主控台 UTF-8 設定 |
 | `vtune_marker` | 標記測試區段，供 VTune 辨識 |
 | `options` | 解析 `benchmark` 的命令列參數 |
 | `csv_writer` | 將結果寫成 CSV |
@@ -114,6 +114,8 @@
 | `tools/plot_results.py` | 將 `benchmark` 的 `*_summary.csv` 繪製成圖表，含 3D 圖 |
 | `tools/plot_selection.py` | 繪製自動選擇的驗證結果 |
 | `tools/plot_improvements.py` | 繪製改良版二分搜尋與動態工作負載的結果 |
+| `tools/measure_cores.py` | 在 P-Core 與 E-Core 上輪流執行 `benchmark` |
+| `tools/plot_cores.py` | 比較兩種核心的時間與能量並繪圖 |
 | `tools/plot_english.py` | 沿用上述腳本，繪製 `report.en.md` 使用的英文圖表 |
 | `tools/build_web.py` | 將數據與 `web/src/` 合併成 `web/index.html` |
 | `tools/export_slides.py` | 將網頁的簡報輸出成 PDF |
@@ -169,6 +171,16 @@
 | `dynamic_calibration.csv` | 動態工作負載的校準數據 |
 | `dynamic_evaluation.csv` | 動態工作負載的驗證結果，72 個工作 |
 
+### P-Core 與 E-Core 的比較
+
+每個種子一列，100 萬筆，含時間與能量。
+
+| 檔案 | 內容 |
+| :--- | :--- |
+| `core_performance.csv`、`core_efficiency.csv` | 兩種核心的結果，種子 777 與 2026 為重測，**報告採用此份** |
+| `archive/core_*_first_run.csv` | 第一次量測，種子 777 與 2026 受到干擾 |
+| `archive/core_*_rerun_777.csv` | 種子 777 的第一次重測，仍受干擾而捨棄 |
+
 ### VTune 分析（`results/vtune/`）
 
 檔名中的數字為資料量（筆）。
@@ -189,6 +201,7 @@
 | `growth_full_charts/` | `growth_full_summary.csv` |
 | `energy_charts/` | `energy_merged_summary.csv` |
 | `selector_evaluation.png` | `selector_evaluation.csv` |
+| `core_comparison.png` | `core_performance.csv` 與 `core_efficiency.csv` |
 | `search_variants.png` | `search_variants_summary.csv` |
 | `dynamic_workload.png` | `dynamic_workload.csv` |
 | `en/` | 報告所用圖表的英文版，檔名與數據來源相同 |
