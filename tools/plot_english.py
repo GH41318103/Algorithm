@@ -1,7 +1,7 @@
 """繪製英文版報告（report.en.md）使用的圖表。
 
 用法：python tools/plot_english.py
-沿用其他繪圖腳本，只在文字寫入圖表時換成英文，輸出到 dowlond/en/。
+沿用其他繪圖腳本，只在文字寫入圖表時換成英文，輸出到 results/en/。
 有未翻譯的文字時會中止；修改圖表文字後，請在 TEXT 補上對應的英文。
 """
 # 運作原理：
@@ -18,7 +18,7 @@ import plot_improvements
 import plot_results
 import plot_selection
 
-DATA = Path("dowlond")
+DATA = Path("results")
 OUTPUT = DATA / "en"
 
 TEXT = {

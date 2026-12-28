@@ -6,7 +6,7 @@
 
 # 資料結構與演算法效能評測報告
 
-> 文件導覽：[README（首頁）](README.md) · **評測報告** · [專題規格](operation.md) · [測試方法](<test data.md>) · [亂數產生](random.md) · [檔案說明](FILES.md)
+> 文件導覽：[README（首頁）](README.md) · **評測報告** · [專題規格](docs/specification.md) · [測試方法](docs/test_method.md) · [亂數產生](docs/random_numbers.md) · [檔案說明](FILES.md)
 
 ## 摘要
 
@@ -34,7 +34,7 @@
 
 ### 測試資料
 
-資料為 64 位元整數，以固定種子的 [`std::mt19937_64`](random.md#二-庫內三大主流引擎家族) 在記憶體中產生。
+資料為 64 位元整數，以固定種子的 [`std::mt19937_64`](docs/random_numbers.md#二-庫內三大主流引擎家族) 在記憶體中產生。
 
 | 分布 | 產生方式 |
 | :--- | :--- |
@@ -44,7 +44,7 @@
 
 ### 量測方式
 
-- 使用 5 個種子（42、100、777、2026、99999）。每個種子[暖機 2 次、計時 10 次](<test data.md#評測執行工作流-workflow>)，去除最大與最小值後取中位數，最後將 5 個中位數平均。
+- 使用 5 個種子（42、100、777、2026、99999）。每個種子[暖機 2 次、計時 10 次](docs/test_method.md#評測執行工作流-workflow)，去除最大與最小值後取中位數，最後將 5 個中位數平均。
 - 鏈結串列、雜湊表與紅黑樹的節點都來自預先配置的記憶體池，避免量到作業系統配置記憶體的時間。
 - 查詢鍵一半存在、一半不存在。表中的搜尋時間是**全部查詢的總和**：線性結構 32 次，搜尋結構 10 萬次。
 - 同類別的演算法對同一輸入必須得到相同結果，否則程式會中止。所有評測都通過這項檢查。
@@ -110,20 +110,20 @@
 | 鏈結串列走訪 | O(N) | 1.13 | 2.83 | 4.16 | 5.51 | 7.29 | 5.00 | 6.44 |
 | 陣列走訪 | O(N) | 0.13 | 0.30 | 0.63 | 1.12 | 1.60 | 5.00 | 12.42 |
 
-![搜尋結構的成長曲線](dowlond/growth_charts_rerun/time_search.png)
+![搜尋結構的成長曲線](results/growth_charts_rerun/time_search.png)
 
-![排序的成長曲線](dowlond/growth_charts_rerun/time_sort.png)
+![排序的成長曲線](results/growth_charts_rerun/time_sort.png)
 
 - **排序與理論相符。** 兩種排序的實測倍率都接近 O(N log N)。
 - **雜湊表查詢接近 O(1)。** 資料量增加 5 倍，時間只增加約 23%。
 - **陣列走訪、紅黑樹與二分搜尋的成長超出理論。** Big O 假設每次記憶體存取的成本相同，但資料超出快取後，存取會變慢。第 5.2 節的 VTune 分析支持這項解釋，其中二分搜尋還涉及分支預測錯誤。
 - **雜湊表建立呈階梯狀。** 從 400 萬到 500 萬筆，時間由 198 增為 383 ms，因為元素數超過 419 萬個桶，多了一次擴容。它在 500 萬筆被排序陣列超越，主要是因為剛跨過擴容點，不代表資料越大就一定越慢。
 
-線性結構的曲線見 [time_linear.png](dowlond/growth_charts_rerun/time_linear.png)。
+線性結構的曲線見 [time_linear.png](results/growth_charts_rerun/time_linear.png)。
 
 ### 3.2 2 萬到 10 萬筆
 
-小資料量下的主要排名大致相同，但建立索引例外：10 萬筆隨機資料時，雜湊表（2.6 ms）明顯快於排序陣列（4.5 ms），到 500 萬筆才反轉。圖表見 [time_linear.png](dowlond/time_linear.png)、[time_search.png](dowlond/time_search.png)、[time_sort.png](dowlond/time_sort.png)。
+小資料量下的主要排名大致相同，但建立索引例外：10 萬筆隨機資料時，雜湊表（2.6 ms）明顯快於排序陣列（4.5 ms），到 500 萬筆才反轉。圖表見 [time_linear.png](results/time_linear.png)、[time_search.png](results/time_search.png)、[time_sort.png](results/time_sort.png)。
 
 ### 3.3 2 萬到 500 萬筆的 3D 成長曲線
 
@@ -146,11 +146,11 @@
 
 以下三張圖的演算法順序與時間軸相同，可以互相對照。3D 圖適合觀察趨勢；要比較數值，請看表格或 `growth_full_summary.csv`。
 
-![隨機資料的 3D 成長曲線](dowlond/growth_full_charts/growth_3d_random.png)
+![隨機資料的 3D 成長曲線](results/growth_full_charts/growth_3d_random.png)
 
-![近乎已排序資料的 3D 成長曲線](dowlond/growth_full_charts/growth_3d_nearly_sorted.png)
+![近乎已排序資料的 3D 成長曲線](results/growth_full_charts/growth_3d_nearly_sorted.png)
 
-![高重複資料的 3D 成長曲線](dowlond/growth_full_charts/growth_3d_highly_duplicate.png)
+![高重複資料的 3D 成長曲線](results/growth_full_charts/growth_3d_highly_duplicate.png)
 
 近乎已排序與高重複資料在 300 萬筆處略為凸起，可能與當時的系統狀態有關，不宜視為演算法的特性（見第 11 節）。
 
@@ -206,7 +206,7 @@
 
 前面的測試都是「建好後只查詢」，無法呈現紅黑樹的用途。這裡先建立 N 筆隨機資料，再混合執行 5,000 次操作：查詢單一鍵、更新（插入與刪除各半，資料量不變），以及加總一段平均含 100 個鍵的範圍。
 
-![持續更新時各結構的平均操作時間](dowlond/dynamic_workload.png)
+![持續更新時各結構的平均操作時間](results/dynamic_workload.png)
 
 100 萬筆時，平均每次操作的時間如下（微秒，粗體為最快者）：
 
@@ -266,7 +266,7 @@
 - **無分支：** 資料仍依序排列，但以條件搬移取代條件跳躍，CPU 不必猜測往哪一邊走。
 - **Eytzinger 排列：** 除了無分支，再把資料改依搜尋樹的層序存放。常用的上層會集中在少數快取行，也能提前預取後面三層的資料。
 
-![二分搜尋與改良版的查詢時間](dowlond/search_variants.png)
+![二分搜尋與改良版的查詢時間](results/search_variants.png)
 
 | 指標 | 資料量 | 原版 | 無分支 | Eytzinger |
 | :--- | :--- | ---: | ---: | ---: |
@@ -316,9 +316,9 @@
 | 排序 | 快速排序 | **1,794** | 1,881 | **654** |
 | 排序 | 合併排序 | 2,380 | **732** | 1,530 |
 
-![能量立體圖](dowlond/energy_charts/energy_3d.png)
+![能量立體圖](results/energy_charts/energy_3d.png)
 
-圖中白點為實測值，曲面是點之間的內插，用來呈現整體起伏。精確數值與種子差異見 [energy.png](dowlond/energy_charts/energy.png)。
+圖中白點為實測值，曲面是點之間的內插，用來呈現整體起伏。精確數值與種子差異見 [energy.png](results/energy_charts/energy.png)。
 
 - 能量排名與執行時間大致相同。以隨機資料建立紅黑樹最耗能，約 7.3 J，是雜湊表的 6.1 倍。
 - 近乎已排序資料用合併排序，能量只有快速排序的 39%；高重複資料用快速排序，則只有合併排序的 43%。
@@ -362,7 +362,7 @@
 | 固定紅黑樹 | – | – | 3.87 | 12.1 |
 | 固定排序陣列 | – | – | 2.16 | 5.54 |
 
-![自動選擇與固定策略的比較](dowlond/selector_evaluation.png)
+![自動選擇與固定策略的比較](results/selector_evaluation.png)
 
 - **選擇接近最佳解。** 480 個工作中有 466 個選中最快者；選錯的 14 個多在兩種結構成本接近時發生，最多慢 26%。
 - **主要價值是避開最壞情況。** 快速排序的 664 倍來自已有順序的資料，此時以首元素作為 pivot 會退化。排除這類資料後，固定快速排序的平均為 1.38 倍，自動選擇仍較佳（1.01 倍）。
@@ -454,7 +454,7 @@
 
 ## 附錄：資料來源與重現方式
 
-| 內容 | 檔案（位於 `dowlond/`） |
+| 內容 | 檔案（位於 `results/`） |
 | :--- | :--- |
 | 2 萬至 10 萬筆 | `benchmark_results_summary.csv` |
 | 100 萬至 400 萬筆 | `growth_summary.csv` |
@@ -469,18 +469,18 @@
 | 持續更新 | `dynamic_workload.csv`、`dynamic_calibration.csv`、`dynamic_evaluation.csv` |
 | VTune | `vtune/` |
 
-各[檔名](FILES.md#評測數據dowlond)去掉 `_summary` 即為每個種子的數據；`*_merged` 為合併檔，沒有對應的種子檔。
+各[檔名](FILES.md#評測數據results)去掉 `_summary` 即為每個種子的數據；`*_merged` 為合併檔，沒有對應的種子檔。
 
 ```powershell
 .\build\benchmark.exe
-.\build\benchmark.exe --sizes 1000000,2000000,3000000,4000000,5000000 --output dowlond\repro_growth.csv
-.\build\benchmark.exe --sizes 20000,50000,100000,200000,500000,1000000,2000000,3000000,4000000,5000000 --output dowlond\repro_growth_full.csv
-.\build\benchmark.exe --energy --sizes 1000000 --output dowlond\repro_energy.csv
+.\build\benchmark.exe --sizes 1000000,2000000,3000000,4000000,5000000 --output results\repro_growth.csv
+.\build\benchmark.exe --sizes 20000,50000,100000,200000,500000,1000000,2000000,3000000,4000000,5000000 --output results\repro_growth_full.csv
+.\build\benchmark.exe --energy --sizes 1000000 --output results\repro_energy.csv
 .\build\auto_select.exe calibrate --energy
 .\build\auto_select.exe evaluate
 .\build\auto_select.exe evaluate --energy
-.\build\benchmark.exe --algo HashTable,RedBlackTree,BinarySearch,QuickSort,MergeSort,StdUnorderedMap,StdUnorderedMapPool,StdMap,StdMapPool,StdLowerBound,StdSort,StdStableSort --sizes 100000,1000000 --output dowlond\repro_baseline.csv
-.\build\benchmark.exe --algo BinarySearch,StdLowerBound,BranchlessSearch,EytzingerSearch --dist random --sizes 20000,50000,100000,200000,500000,1000000,2000000,3000000,4000000,5000000 --output dowlond\repro_search_variants.csv
+.\build\benchmark.exe --algo HashTable,RedBlackTree,BinarySearch,QuickSort,MergeSort,StdUnorderedMap,StdUnorderedMapPool,StdMap,StdMapPool,StdLowerBound,StdSort,StdStableSort --sizes 100000,1000000 --output results\repro_baseline.csv
+.\build\benchmark.exe --algo BinarySearch,StdLowerBound,BranchlessSearch,EytzingerSearch --dist random --sizes 20000,50000,100000,200000,500000,1000000,2000000,3000000,4000000,5000000 --output results\repro_search_variants.csv
 .\build\dynamic_benchmark.exe run
 .\build\dynamic_benchmark.exe calibrate
 .\build\dynamic_benchmark.exe evaluate

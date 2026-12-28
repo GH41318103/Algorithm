@@ -1,7 +1,7 @@
 """繪製二分搜尋改良版與動態工作負載的結果。
 
 用法：python tools/plot_improvements.py
-讀取 dowlond/search_variants_summary.csv 與 dowlond/dynamic_workload.csv，輸出同名的 .png。
+讀取 results/search_variants_summary.csv 與 results/dynamic_workload.csv，輸出同名的 .png。
 """
 # 運作原理：一張圖比較三種二分搜尋的查詢時間，另一張比較三種結構在不同操作比例下的平均時間。
 # 兩張圖共用 draw()，因此線條與座標軸的樣式一致。
@@ -13,7 +13,7 @@ from plot_results import (GRID, INK, MARKERS, MUTED, PALETTE, SURFACE, FuncForma
                           compact, plt, style)
 
 # 資料位置，以及 CSV 名稱對應到圖表上的文字。
-FOLDER = Path("dowlond")
+FOLDER = Path("results")
 SEARCHES = {"BinarySearch": "原版", "BranchlessSearch": "無分支", "EytzingerSearch": "Eytzinger"}
 STRUCTURES = {"HashTable": "雜湊表", "RedBlackTree": "紅黑樹", "SortedArray": "排序陣列"}
 WORKLOADS = {"lookup_heavy": "查詢為主\n90% 查詢、10% 更新",

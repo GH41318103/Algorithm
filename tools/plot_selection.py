@@ -44,7 +44,7 @@ def load_ratios(path, task, structures):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evaluation", nargs="?", type=Path,
-                        default=Path("dowlond/selector_evaluation.csv"))
+                        default=Path("results/selector_evaluation.csv"))
     parser.add_argument("--output", type=Path, help="預設與 CSV 同名的 .png")
     args = parser.parse_args()
     output = args.output or args.evaluation.with_suffix(".png")

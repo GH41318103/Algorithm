@@ -36,9 +36,9 @@ const char* const kHelp = R"(用法：auto_select <命令> [選項]
   evaluate             以校準時沒用過的資料驗證選擇結果（約 5 分鐘）
 
   --energy             calibrate：加測功率；evaluate：改為驗證能量
-  --calibration PATH   校準檔（預設 dowlond/selector_calibration.csv）
-  --output PATH        驗證結果（預設 dowlond/selector_evaluation.csv，
-                       加上 --energy 則為 dowlond/selector_evaluation_energy.csv）
+  --calibration PATH   校準檔（預設 results/selector_calibration.csv）
+  --output PATH        驗證結果（預設 results/selector_evaluation.csv，
+                       加上 --energy 則為 results/selector_evaluation_energy.csv）
 )";
 
 // 校準與能量驗證共用的設定。時間以多次量測的截尾中位數為準，次數較少以縮短總時間。
@@ -364,7 +364,7 @@ int main(int argc, char* argv[]) {
             return 0;
         }
         bool energy = false;
-        std::filesystem::path calibration = "dowlond/selector_calibration.csv";
+        std::filesystem::path calibration = "results/selector_calibration.csv";
         std::filesystem::path output;
         for (int i = 2; i < argc; ++i) {
             const std::string option = argv[i];
@@ -389,8 +389,8 @@ int main(int argc, char* argv[]) {
         const std::vector<Outcome> outcomes =
             energy ? evaluate_energy(model) : evaluate_time(model);
         if (output.empty()) {
-            output = energy ? "dowlond/selector_evaluation_energy.csv"
-                            : "dowlond/selector_evaluation.csv";
+            output = energy ? "results/selector_evaluation_energy.csv"
+                            : "results/selector_evaluation.csv";
         }
         write_outcomes(output, outcomes, energy ? "mj" : "ms");
         print_report(outcomes);

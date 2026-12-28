@@ -369,7 +369,7 @@ def save(figure, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("summary", nargs="*", type=Path,
-                        default=[Path("dowlond/benchmark_results_summary.csv")])
+                        default=[Path("results/benchmark_results_summary.csv")])
     parser.add_argument("--output-dir", type=Path, help="預設與第一個 CSV 同目錄")
     args = parser.parse_args()
 

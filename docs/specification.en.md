@@ -1,13 +1,13 @@
 <div align="right">
 
-[中文](operation.md) | **English**
+[中文](specification.md) | **English**
 
 </div>
 
 # Data Structures & Algorithms Benchmarking System
 ### A benchmark of the performance and space efficiency of classic data structures and algorithms
 
-> Documents: [README (home)](README.en.md) · [Benchmark report](report.en.md) · **Project specification** · [Test method](<test data.en.md>) · [Random numbers](random.en.md) · [File guide](FILES.en.md)
+> Documents: [README (home)](../README.en.md) · [Benchmark report](../report.en.md) · **Project specification** · [Test method](test_method.en.md) · [Random numbers](random_numbers.en.md) · [File guide](../FILES.en.md)
 
 This project focuses on the execution time, memory use and hardware behaviour of data structures and algorithms. Besides time complexity (Big O), it uses Intel® VTune™ Profiler to analyse CPU hotspots, memory access and microarchitecture bottlenecks. VTune results are stored separately. CPU energy is optional: enabled with `--energy`, it reads RAPL Package energy through Windows Energy Meter. DRAM energy is not measured.
 
@@ -18,8 +18,8 @@ The project uses a single language throughout. It relies on the low-level contro
 *   **C++ benchmark core**
     *   Efficient, plain implementations of classic data structures and algorithms, without the hidden overhead of high-level objects.
 *   **C++ automated test framework**
-    *   A generator based on [`<random>`](random.en.md) that produces varied data with well-defined statistical properties.
-    *   A [test runner](<test data.en.md#benchmark-workflow>) that measures execution time and exports the test data and results as standard `CSV` files.
+    *   A generator based on [`<random>`](random_numbers.en.md) that produces varied data with well-defined statistical properties.
+    *   A [test runner](test_method.en.md#benchmark-workflow) that measures execution time and exports the test data and results as standard `CSV` files.
     *   VTune reports and benchmark CSV files are produced separately and are not merged automatically. The CPU energy columns in the CSV have values only with `--energy`; otherwise they are `N/A`.
 
 ## Core benchmark matrix
@@ -61,7 +61,7 @@ The system feeds large data (with `SIZE = 5,000,000` as the baseline) into 8 alg
 The system feeds large data (with `SIZE = 5,000,000` as the baseline) into 8 algorithms in the three categories below, to challenge the common belief that the same Big O means the same hardware performance:
 
 ### 1. Linear data structures (focus: cache friendliness and contiguous memory)
-Compares the execution time and memory behaviour of contiguous and pointer-based access. Cache-related results depend on the events VTune can actually collect. The results are in the report, under [linear structures](report.en.md#21-linear-structures).
+Compares the execution time and memory behaviour of contiguous and pointer-based access. Cache-related results depend on the events VTune can actually collect. The results are in the report, under [linear structures](../report.en.md#21-linear-structures).
 
 | Data structure | Best time | Average time | Worst time | Space complexity | Space overhead / hardware focus |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -70,7 +70,7 @@ Compares the execution time and memory behaviour of contiguous and pointer-based
 | **3. Unrolled linked list (Unrolled List)** | O(1) | O(N) | O(N) | O(N) | Arrays inside blocks reduce pointer overhead; shows memory locality and space use. |
 
 ### 2. Search data structures (focus: pointer chasing and balancing cost)
-Compares execution time, memory access and the cost of maintaining the structure over many lookups. The results are in the report, under [search structures](report.en.md#22-search-structures).
+Compares execution time, memory access and the cost of maintaining the structure over many lookups. The results are in the report, under [search structures](../report.en.md#22-search-structures).
 
 | Data structure / algorithm | Best time | Average time | Worst time | Space complexity | Space overhead / hardware focus |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -79,7 +79,7 @@ Compares execution time, memory access and the cost of maintaining the structure
 | **6. Binary search on an array (Binary Search)** | O(1) | O(log N) | O(log N) | O(N) | Searches a sorted contiguous array; a baseline for search time and memory behaviour. |
 
 ### 3. Sorting algorithms (focus: computation and memory movement)
-Compares execution time, branch behaviour and memory movement. The results are in the report, under [sorting](report.en.md#23-sorting).
+Compares execution time, branch behaviour and memory movement. The results are in the report, under [sorting](../report.en.md#23-sorting).
 
 | Sorting algorithm | Best time | Average time | Worst time | Auxiliary space | Memory movement and allocation / hardware focus |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -87,7 +87,7 @@ Compares execution time, branch behaviour and memory movement. The results are i
 | **8. Merge sort (Merge Sort)** | O(N log N) | O(N log N) | O(N log N) | O(N) | Moves data through temporary space; Memory Access and Memory Consumption show memory behaviour and use. |
 
 ### Data variables
-Every test is run on the following three kinds of data (generation is described in [test data.en.md](<test data.en.md#three-kinds-of-test-data>)):
+Every test is run on the following three kinds of data (generation is described in [test_method.en.md](test_method.en.md#three-kinds-of-test-data)):
 1. **Random data**
 2. **Nearly sorted data**
 3. **Highly duplicate data**
@@ -96,7 +96,7 @@ Every test is run on the following three kinds of data (generation is described 
 
 ## Development and profiling tools on Windows (Intel CPU)
 
-The project is developed on **Windows 11 with an Intel CPU**. The benchmark and VTune produce their results separately, and VTune does not write into the benchmark CSV. The commands are in [README.en.md](README.en.md#vtune) and the analysis is in [report section 5](report.en.md#5-memory-effects-analysed-with-vtune).
+The project is developed on **Windows 11 with an Intel CPU**. The benchmark and VTune produce their results separately, and VTune does not write into the benchmark CSV. The commands are in [README.en.md](../README.en.md#vtune) and the analysis is in [report section 5](../report.en.md#5-memory-effects-analysed-with-vtune).
 
 1. **Hotspots**: analyses hot functions and code, execution time, CPU utilisation and call stacks.
 2. **Memory Access and Microarchitecture Exploration**: analyse memory access, cache behaviour and CPU microarchitecture bottlenecks, depending on the processor and the hardware events available.
@@ -106,7 +106,7 @@ The project is developed on **Windows 11 with an Intel CPU**. The benchmark and 
 5. **System output and visualisation**
     *   The Windows API call `SetConsoleOutputCP(65001)` fixes garbled UTF-8 Chinese text in the console.
     *   By default the benchmark tests 20,000 to 100,000 items in steps of 10,000 (change this with `--sizes`), which gives several points per chart. The CSV records the category, structure, distribution, data size, seed and median execution time. With `--energy`, `cpu_energy_j` is the energy of one operation with idle power subtracted, and `cpu_package_energy_j` is the energy without subtraction; `dram_energy_j` is always `N/A`. A Python (Matplotlib) script plots execution time against data size, and adds energy charts when energy data is available.
-6. **CPU energy measurement (optional)**: the commands are in [README.en.md](README.en.md#cpu-energy) and the results in [report section 7](report.en.md#7-cpu-energy-1-million-items).
+6. **CPU energy measurement (optional)**: the commands are in [README.en.md](../README.en.md#cpu-energy) and the results in [report section 7](../report.en.md#7-cpu-energy-1-million-items).
     *   After timing, `--energy` repeats each operation for several seconds, reads the energy difference from `RAPL_Package0_PKG`, and converts it to joules per operation, so the timing results are not affected.
     *   Readings cover the whole CPU, including background programs and integrated graphics. Idle power is measured before each dataset is tested, to estimate net energy. Net energy is easily affected by background load, so `cpu_package_energy_j`, without subtraction, is the main figure for comparing algorithms.
     *   DRAM energy is not measured: on the i7-12700H laptop used for development, the DRAM counter always reads 0.

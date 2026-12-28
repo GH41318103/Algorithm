@@ -1,12 +1,12 @@
 <div align="right">
 
-[中文](<test data.md>) | **English**
+[中文](test_method.md) | **English**
 
 </div>
 
 # Large-Scale Benchmark Guide for 8 Data Structures and Algorithms
 
-> Documents: [README (home)](README.en.md) · [Benchmark report](report.en.md) · [Project specification](operation.en.md) · **Test method** · [Random numbers](random.en.md) · [File guide](FILES.en.md)
+> Documents: [README (home)](../README.en.md) · [Benchmark report](../report.en.md) · [Project specification](specification.en.md) · **Test method** · [Random numbers](random_numbers.en.md) · [File guide](../FILES.en.md)
 
 This project focuses on the execution time and space use of data structures and algorithms. Intel® VTune™ Profiler can additionally analyse CPU hotspots, memory access and microarchitecture bottlenecks; the events available depend on the processor, the VTune analysis type and system support. CPU energy is optional: enabled with `--energy`, it reads RAPL Package energy from Windows Energy Meter and does not need VTune. DRAM energy is not measured.
 
@@ -17,18 +17,18 @@ This project focuses on the execution time and space use of data structures and 
 To keep the hardware measurements precise, the design avoids the traditional approach of reading and writing files on disk and uses **in-memory dynamic generation** throughout.
 
 ### 1. Fixed random seeds
-* **Controlled variable**: a fixed seed ([random seed](random.en.md#3-the-truth-about-stdrandom_device), such as `42`) ensures that the algorithms compete on exactly the same data, which removes differences caused by lucky or unlucky input.
+* **Controlled variable**: a fixed seed ([random seed](random_numbers.en.md#3-the-truth-about-stdrandom_device), such as `42`) ensures that the algorithms compete on exactly the same data, which removes differences caused by lucky or unlucky input.
 * **Repeatability**: fixed seeds let different algorithms be compared under the same input. Several seeds can be used to see how input differences affect execution time.
 
 ### 2. Reducing interference at the hardware level
-* **Memory pool**: when testing node-based structures such as the linked list and red-black tree, the operating system's native dynamic allocation must not be used. The project preallocates a contiguous memory pool, so that what is observed is the structure's own pointer chasing and not the performance of the system allocator. The difference between adjacent and scattered nodes is in the report, under [node placement in memory](report.en.md#42-node-placement-in-memory).
+* **Memory pool**: when testing node-based structures such as the linked list and red-black tree, the operating system's native dynamic allocation must not be used. The project preallocates a contiguous memory pool, so that what is observed is the structure's own pointer chasing and not the performance of the system allocator. The difference between adjacent and scattered nodes is in the report, under [node placement in memory](../report.en.md#42-node-placement-in-memory).
 * **Warm-up and iteration**: warm-up and repeated timing follow the benchmark's actual settings, and the median reduces occasional system interference. VTune profiling is best run separately, so that the profiler's overhead is not mixed into the ordinary timing results.
 
 ---
 
 ## Three kinds of test data
 
-All test data is generated dynamically by a high-performance pseudorandom generator (such as the 64-bit [Mersenne Twister](random.en.md#2-the-three-main-engine-families)), as follows:
+All test data is generated dynamically by a high-performance pseudorandom generator (such as the 64-bit [Mersenne Twister](random_numbers.en.md#2-the-three-main-engine-families)), as follows:
 
 1. **Random data**
    * **Generation**: a uniform distribution over the whole 64-bit integer range.
@@ -36,7 +36,7 @@ All test data is generated dynamically by a high-performance pseudorandom genera
 
 2. **Nearly sorted data**
    * **Generation**: a fully ascending array is generated first, then elements at random positions are swapped in pairs, according to a small configured perturbation ratio (such as 1%).
-   * **Purpose**: targets the weak point of **quicksort**, its choice of pivot, to test whether it degrades to the worst-case time complexity of $O(N^2)$. The results are in the report, under [when quicksort degrades](report.en.md#41-when-quicksort-degrades).
+   * **Purpose**: targets the weak point of **quicksort**, its choice of pivot, to test whether it degrades to the worst-case time complexity of $O(N^2)$. The results are in the report, under [when quicksort degrades](../report.en.md#41-when-quicksort-degrades).
 
 3. **Highly duplicate data**
    * **Generation**: values are limited to a very small range (such as 0 to 100), or a Zipf distribution is used to simulate real-world hot data.
@@ -46,7 +46,7 @@ All test data is generated dynamically by a high-performance pseudorandom genera
 
 ## Hardware focus of the 8 algorithms
 
-The theoretical complexity of each algorithm is in [operation.en.md](operation.en.md#benchmark-matrix-and-theoretical-complexity), and the implementation files are listed in [FILES.en.md](FILES.en.md#algorithms).
+The theoretical complexity of each algorithm is in [specification.en.md](specification.en.md#benchmark-matrix-and-theoretical-complexity), and the implementation files are listed in [FILES.en.md](../FILES.en.md#algorithms).
 
 | Test subject | Focus | What can be compared |
 | :--- | :--- | :--- |
@@ -65,7 +65,7 @@ Each algorithm region is marked through the Intel ITT API with its category, alg
 
 ## Benchmark workflow
 
-The commands are in [README.en.md](README.en.md#quick-start), and the measurement details are under [what is measured](README.en.md#what-is-measured).
+The commands are in [README.en.md](../README.en.md#quick-start), and the measurement details are under [what is measured](../README.en.md#what-is-measured).
 
 ```
 

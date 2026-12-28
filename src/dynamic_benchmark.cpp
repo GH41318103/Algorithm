@@ -27,9 +27,9 @@ const char* const kHelp = R"(用法：dynamic_benchmark <命令> [選項]
   evaluate             以校準時沒用過的資料量與比例驗證自動選擇（約 3 分鐘）
 
   --quick              只用小資料量，檢查流程用
-  --calibration PATH   校準檔（預設 dowlond/dynamic_calibration.csv）
-  --output PATH        run 預設 dowlond/dynamic_workload.csv，
-                       evaluate 預設 dowlond/dynamic_evaluation.csv
+  --calibration PATH   校準檔（預設 results/dynamic_calibration.csv）
+  --output PATH        run 預設 results/dynamic_workload.csv，
+                       evaluate 預設 results/dynamic_evaluation.csv
 )";
 
 // 有名稱的操作比例，名稱會寫入 CSV。
@@ -41,7 +41,7 @@ struct NamedMix {
 // 命令列的設定。
 struct Settings {
     bool quick = false;
-    std::filesystem::path calibration = "dowlond/dynamic_calibration.csv";
+    std::filesystem::path calibration = "results/dynamic_calibration.csv";
     std::filesystem::path output;
 };
 
@@ -221,8 +221,8 @@ int main(int argc, char* argv[]) {
             return 0;
         }
         Settings settings;
-        settings.output = command == "evaluate" ? "dowlond/dynamic_evaluation.csv"
-                                                : "dowlond/dynamic_workload.csv";
+        settings.output = command == "evaluate" ? "results/dynamic_evaluation.csv"
+                                                : "results/dynamic_workload.csv";
         for (int i = 2; i < argc; ++i) {
             const std::string name = argv[i];
             if (name == "--quick") {

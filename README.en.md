@@ -15,12 +15,12 @@ This is the project home page and explains how to build and run it. The other do
 | Document | Contents | Read it to learn |
 | :--- | :--- | :--- |
 | [report.en.md](report.en.md) | Benchmark report: results, analysis, recommendations and limitations | What the conclusions are |
-| [operation.en.md](operation.en.md) | Project specification: architecture, the 8 algorithms and their theoretical complexity | What is tested and why |
-| [test data.en.md](<test data.en.md>) | Test method: how the three kinds of data are generated, and the benchmark workflow | How the tests work |
-| [random.en.md](random.en.md) | Random numbers: how C++ `<random>` works and what to watch for | Why the data is reproducible |
+| [specification.en.md](docs/specification.en.md) | Project specification: architecture, the 8 algorithms and their theoretical complexity | What is tested and why |
+| [test_method.en.md](docs/test_method.en.md) | Test method: how the three kinds of data are generated, and the benchmark workflow | How the tests work |
+| [random_numbers.en.md](docs/random_numbers.en.md) | Random numbers: how C++ `<random>` works and what to watch for | Why the data is reproducible |
 | [FILES.en.md](FILES.en.md) | File guide: the purpose of each file and the source of each dataset | Where to find something |
 
-For a first read, take [operation.en.md](operation.en.md), [test data.en.md](<test data.en.md>) and [report.en.md](report.en.md) in that order.
+For a first read, take [specification.en.md](docs/specification.en.md), [test_method.en.md](docs/test_method.en.md) and [report.en.md](report.en.md) in that order.
 
 ## Quick start
 
@@ -34,7 +34,7 @@ python tools\plot_results.py       # draw charts, requires matplotlib
 
 In VS Code, use the matching entries under Run Task. When benchmarking, plug in the power supply and close other programs. Do not run two benchmarks at once, because both are pinned to the same core.
 
-Results are written to `dowlond/`. **Each run overwrites files with the same name**, so use `--output` with another path to keep earlier results:
+Results are written to `results/`. **Each run overwrites files with the same name**, so use `--output` with another path to keep earlier results:
 
 - `benchmark_results.csv`: the median for each seed
 - `benchmark_results_summary.csv`: the mean, minimum and maximum of the seed medians
@@ -43,7 +43,7 @@ Results are written to `dowlond/`. **Each run overwrites files with the same nam
 
 ## File structure
 
-Headers are in `head/` and implementations in `src/`, with matching file names. [FILES.en.md](FILES.en.md) describes every file.
+Headers are in `include/` and implementations in `src/`, with matching file names. [FILES.en.md](FILES.en.md) describes every file.
 
 | Algorithm | File (.h / .cpp) |
 | :--- | :--- |
@@ -83,7 +83,7 @@ To add an algorithm, create its `.h` and `.cpp`, add an entry to `make_all_cases
 
 ## What is measured
 
-[test data.en.md](<test data.en.md>) covers data generation and the full workflow. [operation.en.md](operation.en.md#core-benchmark-matrix) explains why these algorithms were chosen.
+[test_method.en.md](docs/test_method.en.md) covers data generation and the full workflow. [specification.en.md](docs/specification.en.md#core-benchmark-matrix) explains why these algorithms were chosen.
 
 | Category | Operations |
 | :--- | :--- |
@@ -102,14 +102,14 @@ To add an algorithm, create its `.h` and `.cpp`, add an entry to `make_all_cases
 
 ```powershell
 # The 5-million-item baseline used in the documents
-.\build\benchmark.exe --sizes 5000000 --output dowlond\large.csv
+.\build\benchmark.exe --sizes 5000000 --output results\large.csv
 
 # Quicksort degradation: fully ascending data, first-element pivot versus median of three
-.\build\benchmark.exe --algo QuickSort --dist nearly_sorted --perturb 0 --sizes 20000,40000,80000 --output dowlond\pivot_first.csv
-.\build\benchmark.exe --algo QuickSort --dist nearly_sorted --perturb 0 --sizes 20000,40000,80000 --pivot median3 --output dowlond\pivot_median3.csv
+.\build\benchmark.exe --algo QuickSort --dist nearly_sorted --perturb 0 --sizes 20000,40000,80000 --output results\pivot_first.csv
+.\build\benchmark.exe --algo QuickSort --dist nearly_sorted --perturb 0 --sizes 20000,40000,80000 --pivot median3 --output results\pivot_median3.csv
 
 # Cost of pointer chasing when nodes are scattered in memory
-.\build\benchmark.exe --algo Array,LinkedList,UnrolledLinkedList --node-layout scattered --sizes 1000000 --output dowlond\scattered.csv
+.\build\benchmark.exe --algo Array,LinkedList,UnrolledLinkedList --node-layout scattered --sizes 1000000 --output results\scattered.csv
 ```
 
 Run `.\build\benchmark.exe --help` for all options. The results are in the report, under [quicksort degradation](report.en.md#41-when-quicksort-degrades) and [node placement in memory](report.en.md#42-node-placement-in-memory).
@@ -120,12 +120,12 @@ The improved binary searches and the standard library baselines do not run by de
 
 ```powershell
 # Compare with the standard library; names ending in Pool use the same memory pool as this project's structures
-.\build\benchmark.exe --algo QuickSort,StdSort,HashTable,StdUnorderedMap,StdUnorderedMapPool --sizes 1000000 --output dowlond\my_baseline.csv
+.\build\benchmark.exe --algo QuickSort,StdSort,HashTable,StdUnorderedMap,StdUnorderedMapPool --sizes 1000000 --output results\my_baseline.csv
 
 # Binary search and its two improved versions
-.\build\benchmark.exe --algo BinarySearch,BranchlessSearch,EytzingerSearch --dist random --sizes 100000,1000000 --output dowlond\my_search.csv
+.\build\benchmark.exe --algo BinarySearch,BranchlessSearch,EytzingerSearch --dist random --sizes 100000,1000000 --output results\my_search.csv
 
-# Mixed lookups, insertions, deletions and range queries; overwrites dowlond\dynamic_*.csv
+# Mixed lookups, insertions, deletions and range queries; overwrites results\dynamic_*.csv
 .\build\dynamic_benchmark.exe run          # about 5 minutes
 .\build\dynamic_benchmark.exe calibrate    # about 2 minutes
 .\build\dynamic_benchmark.exe evaluate     # about 3 minutes
@@ -139,8 +139,8 @@ The results are in the report, under [comparison with the standard library](repo
 ## CPU energy
 
 ```powershell
-.\build\benchmark.exe --energy --sizes 1000000 --output dowlond\energy.csv
-python tools\plot_results.py dowlond\energy_summary.csv --output-dir dowlond\energy_charts
+.\build\benchmark.exe --energy --sizes 1000000 --output results\energy.csv
+python tools\plot_results.py results\energy_summary.csv --output-dir results\energy_charts
 ```
 
 After timing, each operation is repeated for another 2 seconds (adjustable with `--energy-seconds`), and the energy difference is read from the `RAPL_Package0_PKG` counter of Windows Energy Meter. The command above takes about 11 minutes. Avoid combining it with the default 9 data sizes, which would take over an hour.
@@ -168,10 +168,10 @@ After timing, each operation is repeated for another 2 seconds (adjustable with 
 python tools\plot_selection.py                # draw the validation results
 ```
 
-Results are saved in `dowlond/selector_*.csv` and overwritten on each run. Calibrate again after changing the computer or the build settings. To use it in a program:
+Results are saved in `results/selector_*.csv` and overwritten on each run. Calibrate again after changing the computer or the build settings. To use it in a program:
 
 ```cpp
-const CostModel model = CostModel::load("dowlond/selector_calibration.csv");
+const CostModel model = CostModel::load("results/selector_calibration.csv");
 auto_sort(data, model);                                      // choose a sort and run it
 AutoIndex index(data, 300000, model, Objective::Energy);     // expect 300,000 queries, minimise energy
 index.contains(key);
@@ -217,14 +217,14 @@ python tools\export_slides.py
 - **A 1% perturbation is not enough to make quicksort O(N²).** Moved elements occasionally become the pivot and split the range. Use `--perturb 0` to see quadratic growth.
 - **Duplicate keys are handled differently.** The hash table and red-black tree merge duplicates into one node with a count, so highly duplicate data gives at most 101 nodes. The array still stores all N items.
 - **Hash table `build` includes rehashing.** Nodes come from the memory pool, but the bucket array is reallocated as it grows, so the time does not always rise smoothly with N.
-- The same seed gives the same data only with the same compiler and standard library, because the C++ standard does not specify the algorithms behind distributions such as `uniform_int_distribution`. [random.en.md](random.en.md#1-core-design-separate-engine-and-distribution) explains the difference between engines and distributions.
+- The same seed gives the same data only with the same compiler and standard library, because the C++ standard does not specify the algorithms behind distributions such as `uniform_int_distribution`. [random_numbers.en.md](docs/random_numbers.en.md#1-core-design-separate-engine-and-distribution) explains the difference between engines and distributions.
 
 ## VTune
 
 ```powershell
 cmake -S . -B build-vtune -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBENCHMARK_WITH_VTUNE_ITT=ON
 cmake --build build-vtune -j 8
-& "$env:VTUNE_PROFILER_2026_DIR\bin64\vtune.exe" -collect hotspots -result-dir vtune_hotspots -- .\build-vtune\benchmark.exe --sizes 300000 --seeds 42 --output dowlond\vtune_run.csv
+& "$env:VTUNE_PROFILER_2026_DIR\bin64\vtune.exe" -collect hotspots -result-dir vtune_hotspots -- .\build-vtune\benchmark.exe --sizes 300000 --seeds 42 --output results\vtune_run.csv
 & "$env:VTUNE_PROFILER_2026_DIR\bin64\vtune.exe" -report hotspots -r vtune_hotspots -group-by task
 ```
 
@@ -232,7 +232,7 @@ cmake --build build-vtune -j 8
 
 The analysis is in the report, under [the effect of memory, analysed with VTune](report.en.md#5-memory-effects-analysed-with-vtune).
 
-To compare memory stalls across data sizes (report sections 5.2 and 5.3), run the following in an administrator PowerShell. It takes about 9 minutes and writes to `dowlond\vtune\`:
+To compare memory stalls across data sizes (report sections 5.2 and 5.3), run the following in an administrator PowerShell. It takes about 9 minutes and writes to `results\vtune\`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\vtune_memory.ps1

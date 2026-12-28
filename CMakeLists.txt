@@ -59,7 +59,7 @@ add_library(benchmark_core STATIC
     src/energy_meter.cpp
     src/vtune_marker.cpp
 )
-target_include_directories(benchmark_core PUBLIC head)
+target_include_directories(benchmark_core PUBLIC include)
 
 if(WIN32)
     target_link_libraries(benchmark_core PUBLIC pdh)  # Energy Meter 計數器
@@ -93,7 +93,7 @@ if(BENCHMARK_WITH_VTUNE_ITT)
 endif()
 
 # 執行檔，各自只有一個主程式檔案。
-add_executable(benchmark src/main.cpp)
+add_executable(benchmark src/benchmark.cpp)
 target_link_libraries(benchmark PRIVATE benchmark_core)
 
 add_executable(auto_select src/auto_select.cpp)

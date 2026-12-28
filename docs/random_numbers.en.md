@@ -1,12 +1,12 @@
 <div align="right">
 
-[中文](random.md) | **English**
+[中文](random_numbers.md) | **English**
 
 </div>
 
 # A Closer Look: Modern Random Number Generation with C++ `#include <random>`
 
-> Documents: [README (home)](README.en.md) · [Benchmark report](report.en.md) · [Project specification](operation.en.md) · [Test method](<test data.en.md>) · **Random numbers** · [File guide](FILES.en.md)
+> Documents: [README (home)](../README.en.md) · [Benchmark report](../report.en.md) · [Project specification](specification.en.md) · [Test method](test_method.en.md) · **Random numbers** · [File guide](../FILES.en.md)
 
 This document takes apart the `<random>` library introduced in C++11. For high-precision hardware benchmarking, traditional random number generation (such as C's `rand()`) no longer meets the needs of measuring modern processors at the microarchitecture level, including the cache, branch prediction and page faults.
 
@@ -36,7 +36,7 @@ An engine is a pure state machine that does one thing: **produce raw binary data
 
 ### Distribution
 A distribution is a workshop that shapes the raw material. It calls the engine for raw bits and turns them into the required shape with mathematical methods such as rejection sampling and inverse transform sampling.
-* **Benefit for benchmarking**: whether you switch to a uniform, normal or discrete weighted distribution, **the period and high-dimensional uniformity of the underlying random numbers are not weakened at all**. The three kinds of data used in this project are described in [test data.en.md](<test data.en.md#three-kinds-of-test-data>), and the limits on reproducing them across compilers in [README.en.md](README.en.md#notes-on-interpreting-the-results).
+* **Benefit for benchmarking**: whether you switch to a uniform, normal or discrete weighted distribution, **the period and high-dimensional uniformity of the underlying random numbers are not weakened at all**. The three kinds of data used in this project are described in [test_method.en.md](test_method.en.md#three-kinds-of-test-data), and the limits on reproducing them across compilers in [README.en.md](../README.en.md#notes-on-interpreting-the-results).
 
 ---
 
@@ -65,7 +65,7 @@ Many examples use `std::random_device` to seed an engine, for example `std::mt19
 * **Extreme slowness**: collecting physical noise is very expensive in hardware. If it is called directly to generate large amounts of data, the CPU is forced to wait for hardware interrupts.
 * **Entropy starvation**: on Linux, calling `random_device` heavily can drain the kernel's entropy pool, causing the system to block or fall back to pseudorandom numbers, which seriously disturbs timing.
 * **Loss of repeatability**: because it is physically random, the data differs on every run, which **violates the benchmark principle of controlling variables**.
-* **Best practice**: this project **never uses** `random_device` to generate data. It always uses a manually declared array of [fixed seeds](<test data.en.md#1-fixed-random-seeds>) (such as `42`, `100`), so that experiments can be reproduced exactly.
+* **Best practice**: this project **never uses** `random_device` to generate data. It always uses a manually declared array of [fixed seeds](test_method.en.md#1-fixed-random-seeds) (such as `42`, `100`), so that experiments can be reproduced exactly.
 
 ---
 

@@ -6,7 +6,7 @@
 
 # Data Structure and Algorithm Benchmark Report
 
-> Documents: [README (home)](README.en.md) · **Benchmark report** · [Project specification](operation.en.md) · [Test method](<test data.en.md>) · [Random numbers](random.en.md) · [File guide](FILES.en.md)
+> Documents: [README (home)](README.en.md) · **Benchmark report** · [Project specification](docs/specification.en.md) · [Test method](docs/test_method.en.md) · [Random numbers](docs/random_numbers.en.md) · [File guide](FILES.en.md)
 
 ## Summary
 
@@ -34,7 +34,7 @@ This project implements 8 data structures and algorithms in C++17 and compares t
 
 ### Test data
 
-The data consists of 64-bit integers generated in memory by [`std::mt19937_64`](random.en.md#2-the-three-main-engine-families) with fixed seeds.
+The data consists of 64-bit integers generated in memory by [`std::mt19937_64`](docs/random_numbers.en.md#2-the-three-main-engine-families) with fixed seeds.
 
 | Distribution | How it is generated |
 | :--- | :--- |
@@ -44,7 +44,7 @@ The data consists of 64-bit integers generated in memory by [`std::mt19937_64`](
 
 ### Measurement
 
-- Five seeds are used (42, 100, 777, 2026, 99999). Each seed has [2 warm-up runs and 10 timed runs](<test data.en.md#benchmark-workflow>). The highest and lowest are dropped and the median is taken; the 5 medians are then averaged.
+- Five seeds are used (42, 100, 777, 2026, 99999). Each seed has [2 warm-up runs and 10 timed runs](docs/test_method.en.md#benchmark-workflow). The highest and lowest are dropped and the median is taken; the 5 medians are then averaged.
 - Nodes of the linked list, hash table and red-black tree come from a preallocated memory pool, so the time the operating system takes to allocate memory is not measured.
 - Half of the query keys exist and half do not. Search times in the tables are the **total for all queries**: 32 for linear structures and 100,000 for search structures.
 - Algorithms in the same category must give the same result for the same input; otherwise the program stops. All benchmarks passed this check.
@@ -110,20 +110,20 @@ Random data, in milliseconds. "Theory" and "Measured" are the ratios of 5 millio
 | Linked list traversal | O(N) | 1.13 | 2.83 | 4.16 | 5.51 | 7.29 | 5.00 | 6.44 |
 | Array traversal | O(N) | 0.13 | 0.30 | 0.63 | 1.12 | 1.60 | 5.00 | 12.42 |
 
-![Growth curves of the search structures](dowlond/en/growth_charts_rerun/time_search.png)
+![Growth curves of the search structures](results/en/growth_charts_rerun/time_search.png)
 
-![Growth curves of sorting](dowlond/en/growth_charts_rerun/time_sort.png)
+![Growth curves of sorting](results/en/growth_charts_rerun/time_sort.png)
 
 - **Sorting matches theory.** The measured ratios of both sorts are close to O(N log N).
 - **Hash table lookup is close to O(1).** With 5 times the data, the time rises by only about 23%.
 - **Array traversal, the red-black tree and binary search grow faster than theory predicts.** Big O assumes that every memory access costs the same, but accesses become slower once the data no longer fits in the cache. The VTune analysis in section 5.2 supports this explanation; for binary search, branch mispredictions also play a part.
 - **Hash table build time rises in steps.** From 4 to 5 million items it goes from 198 to 383 ms, because the item count passes the 4.19 million buckets and triggers one more rehash. The sorted array overtakes it at 5 million items mainly because it has just passed that point; it does not mean the hash table always loses on larger data.
 
-The curves for the linear structures are in [time_linear.png](dowlond/en/growth_charts_rerun/time_linear.png).
+The curves for the linear structures are in [time_linear.png](results/en/growth_charts_rerun/time_linear.png).
 
 ### 3.2 From 20,000 to 100,000 items
 
-The main rankings are broadly the same at small sizes, except for building an index: on 100,000 random items, the hash table (2.6 ms) is clearly faster than the sorted array (4.5 ms), and the order reverses only at 5 million. The charts are in [time_linear.png](dowlond/en/time_linear.png), [time_search.png](dowlond/en/time_search.png) and [time_sort.png](dowlond/en/time_sort.png).
+The main rankings are broadly the same at small sizes, except for building an index: on 100,000 random items, the hash table (2.6 ms) is clearly faster than the sorted array (4.5 ms), and the order reverses only at 5 million. The charts are in [time_linear.png](results/en/time_linear.png), [time_search.png](results/en/time_search.png) and [time_sort.png](results/en/time_sort.png).
 
 ### 3.3 3D growth curves from 20,000 to 5 million items
 
@@ -146,11 +146,11 @@ The data in the two sections above was measured at different times and has a gap
 
 The three charts below use the same algorithm order and time axis, so they can be compared with each other. 3D charts are good for seeing trends; to compare values, use the tables or `growth_full_summary.csv`.
 
-![3D growth curves on random data](dowlond/en/growth_full_charts/growth_3d_random.png)
+![3D growth curves on random data](results/en/growth_full_charts/growth_3d_random.png)
 
-![3D growth curves on nearly sorted data](dowlond/en/growth_full_charts/growth_3d_nearly_sorted.png)
+![3D growth curves on nearly sorted data](results/en/growth_full_charts/growth_3d_nearly_sorted.png)
 
-![3D growth curves on highly duplicate data](dowlond/en/growth_full_charts/growth_3d_highly_duplicate.png)
+![3D growth curves on highly duplicate data](results/en/growth_full_charts/growth_3d_highly_duplicate.png)
 
 Nearly sorted and highly duplicate data show a slight bump at 3 million items. It may be related to the state of the system at the time and should not be read as a property of the algorithms (see section 11).
 
@@ -206,7 +206,7 @@ So far, hand-written implementations have been compared only with each other. To
 
 The tests so far only build once and then query, which does not show what a red-black tree is for. Here, a structure is built from N random items and then runs a mix of 5,000 operations: single-key lookups, updates (half insertions and half deletions, so the size stays the same), and sums over a range averaging 100 keys.
 
-![Mean operation time of each structure under continuous updates](dowlond/en/dynamic_workload.png)
+![Mean operation time of each structure under continuous updates](results/en/dynamic_workload.png)
 
 At 1 million items, the mean time per operation is as follows (microseconds, fastest in bold):
 
@@ -266,7 +266,7 @@ Since binary search is slowed by branch mispredictions and waiting for memory, e
 - **Branchless:** the data stays in sorted order, but conditional moves replace conditional jumps, so the CPU does not have to guess which way to go.
 - **Eytzinger layout:** in addition to being branchless, the data is stored in the level order of a search tree. The frequently used upper levels are packed into a few cache lines, and data three levels ahead can be prefetched.
 
-![Lookup time of binary search and its improved versions](dowlond/en/search_variants.png)
+![Lookup time of binary search and its improved versions](results/en/search_variants.png)
 
 | Metric | Data size | Original | Branchless | Eytzinger |
 | :--- | :--- | ---: | ---: | ---: |
@@ -316,9 +316,9 @@ Energy is read from the RAPL Package counter of Windows Energy Meter. It covers 
 | Sort | Quicksort | **1,794** | 1,881 | **654** |
 | Sort | Merge sort | 2,380 | **732** | 1,530 |
 
-![3D view of energy](dowlond/en/energy_charts/energy_3d.png)
+![3D view of energy](results/en/energy_charts/energy_3d.png)
 
-The white dots are measured values, and the surface is interpolated between them to show the overall shape. Exact values and the variation between seeds are in [energy.png](dowlond/en/energy_charts/energy.png).
+The white dots are measured values, and the surface is interpolated between them to show the overall shape. Exact values and the variation between seeds are in [energy.png](results/en/energy_charts/energy.png).
 
 - Energy rankings are broadly the same as for execution time. Building a red-black tree from random data uses the most, about 7.3 J, which is 6.1 times as much as the hash table.
 - On nearly sorted data, merge sort uses only 39% of quicksort's energy; on highly duplicate data, quicksort uses only 43% of merge sort's.
@@ -362,7 +362,7 @@ Validation used data sizes (35,000 to 2.5 million items) and seeds not used in c
 | Always red-black tree | – | – | 3.87 | 12.1 |
 | Always sorted array | – | – | 2.16 | 5.54 |
 
-![Automatic selection compared with fixed strategies](dowlond/en/selector_evaluation.png)
+![Automatic selection compared with fixed strategies](results/en/selector_evaluation.png)
 
 - **Its choices are close to the best.** It picked the fastest in 466 of 480 tasks. The 14 misses mostly occurred where two structures cost nearly the same, and were at most 26% slower.
 - **Its main value is avoiding the worst cases.** Quicksort's ratio of 664 comes from data that is already ordered, where the first-element pivot degrades. With such data excluded, always using quicksort averages 1.38 times the best, and automatic selection is still better (1.01).
@@ -454,7 +454,7 @@ Next steps, in order:
 
 ## Appendix: data sources and reproduction
 
-| Content | File (in `dowlond/`) |
+| Content | File (in `results/`) |
 | :--- | :--- |
 | 20,000 to 100,000 items | `benchmark_results_summary.csv` |
 | 1 to 4 million items | `growth_summary.csv` |
@@ -469,18 +469,18 @@ Next steps, in order:
 | Continuous updates | `dynamic_workload.csv`, `dynamic_calibration.csv`, `dynamic_evaluation.csv` |
 | VTune | `vtune/` |
 
-Remove `_summary` from a [file name](FILES.en.md#benchmark-data-dowlond) to get the data for each seed. `*_merged` files are merged results and have no per-seed file.
+Remove `_summary` from a [file name](FILES.en.md#benchmark-data-results) to get the data for each seed. `*_merged` files are merged results and have no per-seed file.
 
 ```powershell
 .\build\benchmark.exe
-.\build\benchmark.exe --sizes 1000000,2000000,3000000,4000000,5000000 --output dowlond\repro_growth.csv
-.\build\benchmark.exe --sizes 20000,50000,100000,200000,500000,1000000,2000000,3000000,4000000,5000000 --output dowlond\repro_growth_full.csv
-.\build\benchmark.exe --energy --sizes 1000000 --output dowlond\repro_energy.csv
+.\build\benchmark.exe --sizes 1000000,2000000,3000000,4000000,5000000 --output results\repro_growth.csv
+.\build\benchmark.exe --sizes 20000,50000,100000,200000,500000,1000000,2000000,3000000,4000000,5000000 --output results\repro_growth_full.csv
+.\build\benchmark.exe --energy --sizes 1000000 --output results\repro_energy.csv
 .\build\auto_select.exe calibrate --energy
 .\build\auto_select.exe evaluate
 .\build\auto_select.exe evaluate --energy
-.\build\benchmark.exe --algo HashTable,RedBlackTree,BinarySearch,QuickSort,MergeSort,StdUnorderedMap,StdUnorderedMapPool,StdMap,StdMapPool,StdLowerBound,StdSort,StdStableSort --sizes 100000,1000000 --output dowlond\repro_baseline.csv
-.\build\benchmark.exe --algo BinarySearch,StdLowerBound,BranchlessSearch,EytzingerSearch --dist random --sizes 20000,50000,100000,200000,500000,1000000,2000000,3000000,4000000,5000000 --output dowlond\repro_search_variants.csv
+.\build\benchmark.exe --algo HashTable,RedBlackTree,BinarySearch,QuickSort,MergeSort,StdUnorderedMap,StdUnorderedMapPool,StdMap,StdMapPool,StdLowerBound,StdSort,StdStableSort --sizes 100000,1000000 --output results\repro_baseline.csv
+.\build\benchmark.exe --algo BinarySearch,StdLowerBound,BranchlessSearch,EytzingerSearch --dist random --sizes 20000,50000,100000,200000,500000,1000000,2000000,3000000,4000000,5000000 --output results\repro_search_variants.csv
 .\build\dynamic_benchmark.exe run
 .\build\dynamic_benchmark.exe calibrate
 .\build\dynamic_benchmark.exe evaluate

@@ -1,13 +1,13 @@
 <div align="right">
 
-**中文** | [English](operation.en.md)
+**中文** | [English](specification.en.md)
 
 </div>
 
 # Data Structures & Algorithms Benchmarking System
 ### 經典資料結構與演算法的效能與空間利用率評測系統
 
-> 文件導覽：[README（首頁）](README.md) · [評測報告](report.md) · **專題規格** · [測試方法](<test data.md>) · [亂數產生](random.md) · [檔案說明](FILES.md)
+> 文件導覽：[README（首頁）](../README.md) · [評測報告](../report.md) · **專題規格** · [測試方法](test_method.md) · [亂數產生](random_numbers.md) · [檔案說明](../FILES.md)
 
 本專案以資料結構與演算法的執行時間、記憶體使用及硬體效能特徵為評測重點。除了時間複雜度（Big O），也使用 Intel® VTune™ Profiler 分析 CPU 熱點、記憶體存取與微架構瓶頸。VTune 分析結果另行保存。CPU 能耗為選用項目，以 `--energy` 啟用，透過 Windows Energy Meter 讀取 RAPL Package 能量；不量測 DRAM 能耗。
 
@@ -18,8 +18,8 @@
 *   **C++ 評測核心 **
     *   負責高效率、純粹的經典資料結構與演算法底層實作，消除高階物件的隱性開銷。
 *   **C++ 自動化測試框架 **
-    *   利用 [`<random>`](random.md) 實作具備統計學隨機特性的多樣化資料生成器。
-    *   設計[測試執行器（Test Runner）](<test data.md#評測執行工作流-workflow>)，統計演算法執行時間並將測試資料與結果匯出為標準 `CSV` 檔案。
+    *   利用 [`<random>`](random_numbers.md) 實作具備統計學隨機特性的多樣化資料生成器。
+    *   設計[測試執行器（Test Runner）](test_method.md#評測執行工作流-workflow)，統計演算法執行時間並將測試資料與結果匯出為標準 `CSV` 檔案。
     *   VTune 的效能分析報告與 benchmark CSV 分開產生，不會自動合併；CSV 的 CPU 能耗欄位只有在使用 `--energy` 時才有數值，否則為 `N/A`。
 
 
@@ -66,7 +66,7 @@
 評測系統將大數據量（以 `SIZE = 5,000,000` 為基準）輸入至以下三大類別、共 8 種演算法結構中，打破「Big O 相同，硬體效能就相同」的傳統迷思：
 
 ### 1. 線性資料結構類（評測核心：快取友善度與記憶體連續性）
-主要比較連續與指標式存取的執行時間及記憶體行為；快取相關結果以 VTune 實際可用事件為準。評測結果見報告的[線性結構](report.md#21-線性結構)。
+主要比較連續與指標式存取的執行時間及記憶體行為；快取相關結果以 VTune 實際可用事件為準。評測結果見報告的[線性結構](../report.md#21-線性結構)。
 
 | 資料結構 | 最佳時間 | 平均時間 | 最差時間 | 空間複雜度 | 記憶體額外開銷 (Space Overhead) / 硬體評測亮點 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -75,7 +75,7 @@
 | **3. 分塊鏈結串列 (Unrolled List)**| O(1) | O(N) | O(N) | O(N) | 以區塊內陣列減少指標開銷，可比較記憶體區域性與空間使用。 |
 
 ### 2. 搜尋資料結構類（評測核心：指標跳躍與平衡開銷）
-主要比較大量資料查找的執行時間、記憶體存取及結構維護開銷。評測結果見報告的[搜尋結構](report.md#22-搜尋結構)。
+主要比較大量資料查找的執行時間、記憶體存取及結構維護開銷。評測結果見報告的[搜尋結構](../report.md#22-搜尋結構)。
 
 | 資料結構 / 演算法 | 最佳時間 | 平均時間 | 最差時間 | 空間複雜度 | 記憶體額外開銷 (Space Overhead) / 硬體評測亮點 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -84,7 +84,7 @@
 | **6. 陣列二分搜尋 (Binary Search)**| O(1) | O(log N) | O(log N) | O(N) | 在已排序的連續陣列搜尋，可作為搜尋時間與記憶體行為的比較基準。 |
 
 ### 3. 排序演算法類（評測核心：運算複雜度與記憶體搬移頻率）
-排序工作可比較執行時間、分支行為及記憶體搬移特徵。評測結果見報告的[排序](report.md#23-排序)。
+排序工作可比較執行時間、分支行為及記憶體搬移特徵。評測結果見報告的[排序](../report.md#23-排序)。
 
 | 排序演算法 | 最佳時間 | 平均時間 | 最差時間 | 輔助空間複雜度 | 記憶體搬移與分配特徵 / 硬體評測亮點 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -92,7 +92,7 @@
 | **8. 合併排序 (Merge Sort)** | O(N log N) | O(N log N) | O(N log N) | O(N) | 使用暫存空間並搬移資料，可用 Memory Access 與 Memory Consumption 分析記憶體行為及使用量。 |
 
 ###  實驗資料變因
-所有測試項目均會在以下三種資料特徵下進行交叉比對（產生方式見 [test data.md](<test data.md#三大實驗資料變因生成方案>)）：
+所有測試項目均會在以下三種資料特徵下進行交叉比對（產生方式見 [test_method.md](test_method.md#三大實驗資料變因生成方案)）：
 1. **隨機分佈資料 (Random Data)**
 2. **近乎已排序資料 (Nearly Sorted Data)**
 3. **高密度重複資料 (Highly Duplicate Data)**
@@ -101,7 +101,7 @@
 
 ## Windows (Intel CPU) 開發與效能分析工具鏈
 
-本專案以 **Windows 11 + Intel CPU** 為開發環境。Benchmark 與 VTune 分別產生結果，VTune 不會直接填入 benchmark CSV。操作指令見 [README.md](README.md#vtune)，分析結果見[報告第 5 節](report.md#5-以-vtune-分析記憶體的影響)。
+本專案以 **Windows 11 + Intel CPU** 為開發環境。Benchmark 與 VTune 分別產生結果，VTune 不會直接填入 benchmark CSV。操作指令見 [README.md](../README.md#vtune)，分析結果見[報告第 5 節](../report.md#5-以-vtune-分析記憶體的影響)。
 
 1. **Hotspots**：分析函式與程式碼熱點、執行時間、CPU 使用率及呼叫堆疊。
 2. **Memory Access 與 Microarchitecture Exploration**：依處理器與可用硬體事件分析記憶體存取、快取相關行為及 CPU 微架構瓶頸。
@@ -111,7 +111,7 @@
 5. **系統輸出與視覺化**
     *   上層透過 Windows API `SetConsoleOutputCP(65001)` 解決命令列 UTF-8 中文亂碼。
     *   Benchmark 預設測試資料量為 20,000 至 100,000，每 10,000 筆一級（可用 `--sizes` 自訂），產生多個繪圖資料點。CSV 記錄測試類別、結構、分布、資料量、種子及中位數執行時間；使用 `--energy` 時，`cpu_energy_j` 為扣除閒置功耗後的單次操作能量，`cpu_package_energy_j` 為未扣除的能量；`dram_energy_j` 固定為 `N/A`。Python (Matplotlib) 腳本繪製資料量與執行時間圖，有能量資料時另外繪製能量圖。
-6. **CPU 能耗量測（選用）**：指令見 [README.md](README.md#cpu-能量)，結果見[報告第 7 節](report.md#7-cpu-能量100-萬筆)。
+6. **CPU 能耗量測（選用）**：指令見 [README.md](../README.md#cpu-能量)，結果見[報告第 7 節](../report.md#7-cpu-能量100-萬筆)。
     *   `--energy` 在計時完成後，將每個操作重複執行數秒，讀取 `RAPL_Package0_PKG` 的能量差，再換算為單次操作的焦耳數，因此不影響計時結果。
     *   讀數涵蓋整顆 CPU，包含背景程式與內顯。每組資料測試前會先量測閒置功率，用來估算淨能量；淨能量易受背景負載影響，比較演算法時以未扣除的 `cpu_package_energy_j` 為主。
     *   DRAM 能耗不量測：開發用的 i7-12700H 筆電上，DRAM 計數器讀數一直為 0。

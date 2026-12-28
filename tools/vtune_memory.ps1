@@ -1,7 +1,7 @@
 ﻿# 以 VTune Memory Access 比較不同資料量下的記憶體停頓，驗證「資料超出快取後變慢」。
 # 必須在系統管理員 PowerShell 執行，約 9 分鐘；期間請接上電源並關閉其他程式。
 #   powershell -ExecutionPolicy Bypass -File tools\vtune_memory.ps1
-# 結果輸出到 dowlond\vtune\cache_<演算法>_<資料量>.tsv；
+# 結果輸出到 results\vtune\cache_<演算法>_<資料量>.tsv；
 # 二分搜尋與兩種改良版另以 Microarchitecture Exploration 分析，輸出 uarch_<演算法>_<資料量>.tsv。
 # 指定 -Sizes 時請在 PowerShell 內直接執行腳本，因為 powershell -File 不會解析陣列。
 # 運作原理
@@ -20,7 +20,7 @@ param(
 $root = Split-Path $PSScriptRoot
 $benchmark = Join-Path $root 'build-vtune\benchmark.exe'
 $work = Join-Path $env:TEMP 'algorithm_vtune'
-if (-not $OutputDir) { $OutputDir = Join-Path $root 'dowlond\vtune' }
+if (-not $OutputDir) { $OutputDir = Join-Path $root 'results\vtune' }
 
 # 讀取硬體計數器需要管理員權限，先行檢查，避免執行到一半才失敗。
 $identity = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()

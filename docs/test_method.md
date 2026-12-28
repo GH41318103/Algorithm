@@ -1,12 +1,12 @@
 <div align="right">
 
-**中文** | [English](<test data.en.md>)
+**中文** | [English](test_method.en.md)
 
 </div>
 
 # 8種資料結構與演算法大容量基準測試 (Benchmark) 實作指南
 
-> 文件導覽：[README（首頁）](README.md) · [評測報告](report.md) · [專題規格](operation.md) · **測試方法** · [亂數產生](random.md) · [檔案說明](FILES.md)
+> 文件導覽：[README（首頁）](../README.md) · [評測報告](../report.md) · [專題規格](specification.md) · **測試方法** · [亂數產生](random_numbers.md) · [檔案說明](../FILES.md)
 
 本專案以資料結構與演算法的執行時間及空間使用為評測重點。Intel® VTune™ Profiler 可用於補充分析 CPU 熱點、記憶體存取與微架構瓶頸；可觀察的事件取決於處理器、VTune 分析類型及系統支援。CPU 能耗為選用項目，以 `--energy` 啟用，讀取 Windows Energy Meter 的 RAPL Package 能量，不需要 VTune；不量測 DRAM 能耗。
 
@@ -17,18 +17,18 @@
 為了確保硬體評測的精準度，本架構揚棄了傳統「讀寫硬碟檔案（File I/O）」的做法，全面採用 **記憶體中動態生成（In-Memory Dynamic Generation）**。
 
 ### 1. 固定隨機種子（Deterministic Reproducibility）
-* **控制變因**：固定種子（[Random Seed](random.md#三-真隨機的真相stdrandom_device-的硬體地雷)，如 `42`）能確保演算法是在「完全相同的數據戰場」上對決，消除因數據運氣好壞造成的效能誤差。
+* **控制變因**：固定種子（[Random Seed](random_numbers.md#三-真隨機的真相stdrandom_device-的硬體地雷)，如 `42`）能確保演算法是在「完全相同的數據戰場」上對決，消除因數據運氣好壞造成的效能誤差。
 * **重複性**：固定種子可讓不同演算法在相同輸入條件下比較；可使用多個種子觀察輸入差異對執行時間的影響。
 
 ### 2. 硬體層級的干擾阻斷
-* **記憶體池（Memory Pool）**：在測試鏈結串列（Linked List）與紅黑樹（Red-Black Tree）等動態節點結構時，嚴禁使用作業系統的原生動態分配。本專案預先配置連續記憶體池，確保觀測到的是「結構本身的指標跳躍」，而非作業系統記憶體配置器的效能。節點連續與散落的差異見報告的[節點在記憶體中的位置](report.md#42-節點在記憶體中的位置)。
+* **記憶體池（Memory Pool）**：在測試鏈結串列（Linked List）與紅黑樹（Red-Black Tree）等動態節點結構時，嚴禁使用作業系統的原生動態分配。本專案預先配置連續記憶體池，確保觀測到的是「結構本身的指標跳躍」，而非作業系統記憶體配置器的效能。節點連續與散落的差異見報告的[節點在記憶體中的位置](../report.md#42-節點在記憶體中的位置)。
 * **預熱與重複（Warm-up & Iteration）**：依 benchmark 的實際設定進行預熱與重複計時，使用中位數降低偶發系統干擾。VTune profiling 建議另行執行，避免將 profiler 的額外負擔混入一般計時結果。
 
 ---
 
 ##  三大實驗資料變因生成方案
 
-測試資料一律使用高效能偽隨機數產生器（如 64 位元[梅森旋轉演算法](random.md#二-庫內三大主流引擎家族)）動態生成，具體策略如下：
+測試資料一律使用高效能偽隨機數產生器（如 64 位元[梅森旋轉演算法](random_numbers.md#二-庫內三大主流引擎家族)）動態生成，具體策略如下：
 
 1. **隨機分佈資料 (Random Data)**
    * **生成邏輯**：使用均勻分佈（Uniform Distribution）填滿整個 64 位元整數範圍。
@@ -36,7 +36,7 @@
 
 2. **近乎已排序資料 (Nearly Sorted Data)**
    * **生成邏輯**：先生成一個完全升序（Sorted）的數組，接著根據設定的微小擾動比例（如 1%），隨機挑選位置的元素進行兩兩交換（Swap）。
-   * **評測重點**：直擊 **快速排序（Quick Sort）** 的 Pivot 選擇盲點，測試其是否退化至 $O(N^2)$ 的最差時間複雜度。結果見報告的[快速排序何時退化](report.md#41-快速排序何時退化)。
+   * **評測重點**：直擊 **快速排序（Quick Sort）** 的 Pivot 選擇盲點，測試其是否退化至 $O(N^2)$ 的最差時間複雜度。結果見報告的[快速排序何時退化](../report.md#41-快速排序何時退化)。
 
 3. **高密度重複資料 (Highly Duplicate Data)**
    * **生成邏輯**：將隨機數的數值範圍限制在極小的區間內（如 0 到 100 之間），或利用 Zipf 分佈模擬真實世界的熱點數據。
@@ -46,7 +46,7 @@
 
 ##  8 種演算法的硬體評測焦點對應表
 
-各演算法的理論複雜度見 [operation.md](operation.md#核心評測矩陣與理論複雜度-benchmarking-matrix--complexity)，實作檔案見 [FILES.md](FILES.md#演算法)。
+各演算法的理論複雜度見 [specification.md](specification.md#核心評測矩陣與理論複雜度-benchmarking-matrix--complexity)，實作檔案見 [FILES.md](../FILES.md#演算法)。
 
 | 測試對象 | 分析焦點 | 可比較的結果 |
 | :--- | :--- | :--- |
@@ -65,7 +65,7 @@
 
 ##  評測執行工作流 (Workflow)
 
-執行指令見 [README.md](README.md#快速開始)，量測細節見 [README.md 的量測內容](README.md#量測內容)。
+執行指令見 [README.md](../README.md#快速開始)，量測細節見 [README.md 的量測內容](../README.md#量測內容)。
 
 ```
 

@@ -9,7 +9,7 @@
 *.dll
 *.pdb
 
-# VTune 原始結果（整理後的 .tsv 保留在 dowlond/vtune/）
+# VTune 原始結果（整理後的 .tsv 保留在 results/vtune/）
 /vtune_*/
 *.vtune
 

@@ -3,7 +3,7 @@
     "configurations": [
         {
             "name": "MinGW",
-            "includePath": ["${workspaceFolder}/head", "${env:VTUNE_PROFILER_2026_DIR}/sdk/include"],
+            "includePath": ["${workspaceFolder}/include", "${env:VTUNE_PROFILER_2026_DIR}/sdk/include"],
             "compilerPath": "C:/mingw64/bin/g++.exe",
             "cppStandard": "c++17",
             "intelliSenseMode": "windows-gcc-x64"

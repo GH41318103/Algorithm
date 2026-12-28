@@ -1,4 +1,4 @@
-"""將 dowlond/ 的測試結果與 web/src/ 合併成單一檔案的互動展示網頁。
+"""將 results/ 的測試結果與 web/src/ 合併成單一檔案的互動展示網頁。
 
 用法：python tools/build_web.py
 輸出 web/index.html，可直接以瀏覽器開啟，不需要網路。
@@ -14,7 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "dowlond"
+DATA = ROOT / "results"
 SOURCE = ROOT / "web" / "src"
 
 

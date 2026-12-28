@@ -253,7 +253,7 @@ std::string help_text() {
   --node-layout L          節點記憶體配置：sequential 或 scattered（預設 sequential）
 
 輸出
-  --output PATH            CSV 路徑（預設 dowlond/benchmark_results.csv）
+  --output PATH            CSV 路徑（預設 results/benchmark_results.csv）
                            彙整結果另存為同目錄的 *_summary.csv
   --help                   顯示此說明
 )";

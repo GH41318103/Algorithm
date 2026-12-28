@@ -15,12 +15,12 @@
 | 文件 | 內容 | 適合的時機 |
 | :--- | :--- | :--- |
 | [report.md](report.md) | 評測報告：結果、分析、選用建議與限制 | 想知道結論 |
-| [operation.md](operation.md) | 專題規格：系統架構、8 種演算法與理論複雜度 | 想了解測什麼、為什麼測 |
-| [test data.md](<test data.md>) | 測試方法：三種資料的產生方式與評測流程 | 想了解怎麼測 |
-| [random.md](random.md) | 亂數產生：C++ `<random>` 的原理與使用注意 | 想了解資料為何可重現 |
+| [specification.md](docs/specification.md) | 專題規格：系統架構、8 種演算法與理論複雜度 | 想了解測什麼、為什麼測 |
+| [test_method.md](docs/test_method.md) | 測試方法：三種資料的產生方式與評測流程 | 想了解怎麼測 |
+| [random_numbers.md](docs/random_numbers.md) | 亂數產生：C++ `<random>` 的原理與使用注意 | 想了解資料為何可重現 |
 | [FILES.md](FILES.md) | 檔案說明：每個檔案的功能與數據來源 | 想找某個檔案 |
 
-第一次閱讀建議依序看 [operation.md](operation.md)、[test data.md](<test data.md>)、[report.md](report.md)。
+第一次閱讀建議依序看 [specification.md](docs/specification.md)、[test_method.md](docs/test_method.md)、[report.md](report.md)。
 
 ## 快速開始
 
@@ -34,7 +34,7 @@ python tools\plot_results.py       # 繪圖，需要 matplotlib
 
 VS Code 可直接使用「執行工作」中的對應項目。評測時請接上電源並關閉其他程式，且不要同時執行兩個 benchmark（兩者會固定在同一顆核心）。
 
-結果輸出到 `dowlond/`，**每次執行會覆寫同名檔案**，要保留請用 `--output` 指定其他路徑：
+結果輸出到 `results/`，**每次執行會覆寫同名檔案**，要保留請用 `--output` 指定其他路徑：
 
 - `benchmark_results.csv`：每個種子的中位數
 - `benchmark_results_summary.csv`：各種子中位數的平均、最小與最大值
@@ -43,7 +43,7 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 
 ## 檔案結構
 
-標頭檔在 `head/`，實作在 `src/`，檔名一一對應。每個檔案的用途見 [FILES.md](FILES.md)。
+標頭檔在 `include/`，實作在 `src/`，檔名一一對應。每個檔案的用途見 [FILES.md](FILES.md)。
 
 | 演算法 | 檔案（.h / .cpp） |
 | :--- | :--- |
@@ -83,7 +83,7 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 
 ## 量測內容
 
-資料的產生方式與完整流程見 [test data.md](<test data.md>)，選擇這些演算法的理由見 [operation.md](operation.md#核心評測矩陣-benchmarking-matrix)。
+資料的產生方式與完整流程見 [test_method.md](docs/test_method.md)，選擇這些演算法的理由見 [specification.md](docs/specification.md#核心評測矩陣-benchmarking-matrix)。
 
 | 類別 | 操作 |
 | :--- | :--- |
@@ -102,14 +102,14 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 
 ```powershell
 # 文件中的 500 萬筆基準
-.\build\benchmark.exe --sizes 5000000 --output dowlond\large.csv
+.\build\benchmark.exe --sizes 5000000 --output results\large.csv
 
 # 快速排序退化：完全升序，首元素 pivot 對照三數取中
-.\build\benchmark.exe --algo QuickSort --dist nearly_sorted --perturb 0 --sizes 20000,40000,80000 --output dowlond\pivot_first.csv
-.\build\benchmark.exe --algo QuickSort --dist nearly_sorted --perturb 0 --sizes 20000,40000,80000 --pivot median3 --output dowlond\pivot_median3.csv
+.\build\benchmark.exe --algo QuickSort --dist nearly_sorted --perturb 0 --sizes 20000,40000,80000 --output results\pivot_first.csv
+.\build\benchmark.exe --algo QuickSort --dist nearly_sorted --perturb 0 --sizes 20000,40000,80000 --pivot median3 --output results\pivot_median3.csv
 
 # 節點散落於記憶體時的指標追蹤成本
-.\build\benchmark.exe --algo Array,LinkedList,UnrolledLinkedList --node-layout scattered --sizes 1000000 --output dowlond\scattered.csv
+.\build\benchmark.exe --algo Array,LinkedList,UnrolledLinkedList --node-layout scattered --sizes 1000000 --output results\scattered.csv
 ```
 
 完整參數見 `.\build\benchmark.exe --help`。實驗結果見報告的[快速排序何時退化](report.md#41-快速排序何時退化)與[節點在記憶體中的位置](report.md#42-節點在記憶體中的位置)。
@@ -120,12 +120,12 @@ VS Code 可直接使用「執行工作」中的對應項目。評測時請接上
 
 ```powershell
 # 與標準函式庫比較；名稱結尾的 Pool 代表使用與自製結構相同的記憶體池
-.\build\benchmark.exe --algo QuickSort,StdSort,HashTable,StdUnorderedMap,StdUnorderedMapPool --sizes 1000000 --output dowlond\my_baseline.csv
+.\build\benchmark.exe --algo QuickSort,StdSort,HashTable,StdUnorderedMap,StdUnorderedMapPool --sizes 1000000 --output results\my_baseline.csv
 
 # 二分搜尋與兩種改良版
-.\build\benchmark.exe --algo BinarySearch,BranchlessSearch,EytzingerSearch --dist random --sizes 100000,1000000 --output dowlond\my_search.csv
+.\build\benchmark.exe --algo BinarySearch,BranchlessSearch,EytzingerSearch --dist random --sizes 100000,1000000 --output results\my_search.csv
 
-# 查詢、插入、刪除與範圍查詢混合；會覆寫 dowlond\dynamic_*.csv
+# 查詢、插入、刪除與範圍查詢混合；會覆寫 results\dynamic_*.csv
 .\build\dynamic_benchmark.exe run          # 約 5 分鐘
 .\build\dynamic_benchmark.exe calibrate    # 約 2 分鐘
 .\build\dynamic_benchmark.exe evaluate     # 約 3 分鐘
@@ -139,8 +139,8 @@ python tools\plot_improvements.py          # 繪製報告 4.4 與 5.3 節的圖
 ## CPU 能量
 
 ```powershell
-.\build\benchmark.exe --energy --sizes 1000000 --output dowlond\energy.csv
-python tools\plot_results.py dowlond\energy_summary.csv --output-dir dowlond\energy_charts
+.\build\benchmark.exe --energy --sizes 1000000 --output results\energy.csv
+python tools\plot_results.py results\energy_summary.csv --output-dir results\energy_charts
 ```
 
 計時完成後，每個操作再重複執行 2 秒（可用 `--energy-seconds` 調整），由 Windows Energy Meter 的 `RAPL_Package0_PKG` 計數器取得能量差。上面的指令約需 11 分鐘；不建議搭配預設的 9 級資料量，會超過 1 小時。
@@ -168,10 +168,10 @@ python tools\plot_results.py dowlond\energy_summary.csv --output-dir dowlond\ene
 python tools\plot_selection.py                # 繪製驗證結果
 ```
 
-結果存於 `dowlond/selector_*.csv`，重跑會覆寫。換電腦或編譯設定時必須重新校準。在程式中使用：
+結果存於 `results/selector_*.csv`，重跑會覆寫。換電腦或編譯設定時必須重新校準。在程式中使用：
 
 ```cpp
-const CostModel model = CostModel::load("dowlond/selector_calibration.csv");
+const CostModel model = CostModel::load("results/selector_calibration.csv");
 auto_sort(data, model);                                      // 選擇排序法並排序
 AutoIndex index(data, 300000, model, Objective::Energy);     // 預期查詢 30 萬次，以省電為目標
 index.contains(key);
@@ -217,14 +217,14 @@ python tools\export_slides.py
 - **1% 擾動不足以讓快速排序呈現 O(N²)。** 被移動的元素偶爾成為 pivot，會切開區間。要看到平方成長請用 `--perturb 0`。
 - **重複鍵的處理不同。** 雜湊表與紅黑樹將重複鍵合併為一個節點並計數，因此高重複資料下最多只有 101 個節點；陣列仍保存全部 N 筆。
 - **雜湊表的 `build` 包含擴容。** 節點來自記憶體池，但桶陣列在擴容時會重新配置，所以時間不一定隨 N 平滑增加。
-- 相同種子只保證在同一編譯器與標準函式庫下重現；C++ 標準未規定 `uniform_int_distribution` 等分布的演算法。引擎與分布的差別見 [random.md](random.md#一-核心設計哲學雙層分離架構decoupling)。
+- 相同種子只保證在同一編譯器與標準函式庫下重現；C++ 標準未規定 `uniform_int_distribution` 等分布的演算法。引擎與分布的差別見 [random_numbers.md](docs/random_numbers.md#一-核心設計哲學雙層分離架構decoupling)。
 
 ## VTune
 
 ```powershell
 cmake -S . -B build-vtune -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBENCHMARK_WITH_VTUNE_ITT=ON
 cmake --build build-vtune -j 8
-& "$env:VTUNE_PROFILER_2026_DIR\bin64\vtune.exe" -collect hotspots -result-dir vtune_hotspots -- .\build-vtune\benchmark.exe --sizes 300000 --seeds 42 --output dowlond\vtune_run.csv
+& "$env:VTUNE_PROFILER_2026_DIR\bin64\vtune.exe" -collect hotspots -result-dir vtune_hotspots -- .\build-vtune\benchmark.exe --sizes 300000 --seeds 42 --output results\vtune_run.csv
 & "$env:VTUNE_PROFILER_2026_DIR\bin64\vtune.exe" -report hotspots -r vtune_hotspots -group-by task
 ```
 
@@ -232,7 +232,7 @@ cmake --build build-vtune -j 8
 
 分析結果見報告的[以 VTune 分析記憶體的影響](report.md#5-以-vtune-分析記憶體的影響)。
 
-要比較不同資料量下的記憶體停頓（報告 5.2、5.3 節），請在系統管理員 PowerShell 執行以下指令，約需 9 分鐘，結果輸出到 `dowlond\vtune\`：
+要比較不同資料量下的記憶體停頓（報告 5.2、5.3 節），請在系統管理員 PowerShell 執行以下指令，約需 9 分鐘，結果輸出到 `results\vtune\`：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\vtune_memory.ps1

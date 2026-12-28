@@ -6,7 +6,7 @@
 
 # 專案檔案說明
 
-> 文件導覽：[README（首頁）](README.md) · [評測報告](report.md) · [專題規格](operation.md) · [測試方法](<test data.md>) · [亂數產生](random.md) · **檔案說明**
+> 文件導覽：[README（首頁）](README.md) · [評測報告](report.md) · [專題規格](docs/specification.md) · [測試方法](docs/test_method.md) · [亂數產生](docs/random_numbers.md) · **檔案說明**
 
 本文件說明專案中每個檔案的用途。
 
@@ -17,23 +17,24 @@
 | 評測結果與結論 | [report.md](report.md)，Word 版為 [report.docx](report.docx) |
 | 互動圖表 | [web/index.html](web/index.html)，以瀏覽器開啟 |
 | 建置與執行 | [README.md](README.md) |
-| 某個演算法的實作 | `head/` 的同名 `.h` 與 `src/` 的同名 `.cpp` |
-| 原始數據 | `dowlond/` |
+| 某個演算法的實作 | `include/` 的同名 `.h` 與 `src/` 的同名 `.cpp` |
+| 原始數據 | `results/` |
 
 ## 資料夾
 
 | 資料夾 | 內容 |
 | :--- | :--- |
-| `head/` | 標頭檔：類別與函式的宣告 |
+| `include/` | 標頭檔：類別與函式的宣告 |
 | `src/` | 實作檔，以及三個執行檔的主程式 |
 | `test/` | 單元測試 |
 | `tools/` | 繪圖、產生網頁與 VTune 分析的腳本 |
 | `web/` | 互動展示網頁 |
-| `dowlond/` | 評測數據與圖表 |
+| `results/` | 評測數據與圖表 |
+| `docs/` | 說明文件：專題規格、測試方法與亂數產生 |
 | `.vscode/` | VS Code 設定 |
 | `build/`、`build-vtune/` | 建置產物，由 CMake 產生，不納入版本控制 |
 
-## 根目錄
+## 根目錄與說明文件
 
 文件都有中英兩種版本，`*.en.md` 為同名中文檔案的英文版，修改時須一併更新。
 
@@ -43,15 +44,15 @@
 | [FILES.md](FILES.md) | 本文件 |
 | [report.md](report.md) | 完整評測報告 |
 | `report.docx` | 報告的 Word 版，圖片已嵌入 |
-| [operation.md](operation.md) | 專題規格：系統架構、評測項目與理論複雜度 |
-| [test data.md](<test data.md>) | 專題規格：測試資料的產生方式與評測流程 |
-| [random.md](random.md) | C++ `<random>` 標準庫的說明，為產生測試資料的依據 |
+| [docs/specification.md](docs/specification.md) | 專題規格：系統架構、評測項目與理論複雜度 |
+| [docs/test_method.md](docs/test_method.md) | 專題規格：測試資料的產生方式與評測流程 |
+| [docs/random_numbers.md](docs/random_numbers.md) | C++ `<random>` 標準庫的說明，為產生測試資料的依據 |
 | `CMakeLists.txt` | 建置設定：列出原始檔、執行檔、單元測試與 VTune 選項 |
 | `.gitignore` | 不納入版本控制的檔案 |
 
 ## 演算法
 
-每項都有 `head/<名稱>.h` 與 `src/<名稱>.cpp` 兩個檔案。
+每項都有 `include/<名稱>.h` 與 `src/<名稱>.cpp` 兩個檔案。
 
 ### 8 種主要演算法
 
@@ -101,7 +102,7 @@
 
 | 檔案 | 產生的執行檔 | 功能 |
 | :--- | :--- | :--- |
-| `src/main.cpp` | `benchmark` | 主要評測：執行時間、記憶體用量與能量 |
+| `src/benchmark.cpp` | `benchmark` | 主要評測：執行時間、記憶體用量與能量 |
 | `src/auto_select.cpp` | `auto_select` | 校準與驗證自動選擇 |
 | `src/dynamic_benchmark.cpp` | `dynamic_benchmark` | 評測動態工作負載，並校準與驗證其自動選擇 |
 | `test/unit_tests.cpp` | `unit_tests` | 以標準函式庫為對照，驗證演算法與測試框架 |
@@ -128,7 +129,7 @@
 | `web/src/style.css` | 版面與配色 |
 | `web/src/app.js` | 圖表、互動控制與自動選擇的計算 |
 
-## 評測數據（`dowlond/`）
+## 評測數據（`results/`）
 
 ### 主要評測
 
@@ -168,7 +169,7 @@
 | `dynamic_calibration.csv` | 動態工作負載的校準數據 |
 | `dynamic_evaluation.csv` | 動態工作負載的驗證結果，72 個工作 |
 
-### VTune 分析（`dowlond/vtune/`）
+### VTune 分析（`results/vtune/`）
 
 檔名中的數字為資料量（筆）。
 
@@ -176,23 +177,23 @@
 | :--- | :--- |
 | `cache_<演算法>_<資料量>.tsv` | 陣列、二分搜尋與紅黑樹在 10 萬至 500 萬筆的記憶體停頓，共 12 個 |
 | `uarch_<演算法>_<資料量>.tsv` | 二分搜尋與兩種改良版在 10 萬至 500 萬筆的 CPU 管線損失，共 9 個 |
-| `redblacktree_1M_random.tsv` | 紅黑樹處理 100 萬筆隨機資料的記憶體停頓 |
-| `redblacktree_1M_nearly_sorted.tsv` | 同上，改用近乎已排序資料 |
+| `RedBlackTree_1000000_random.tsv` | 紅黑樹處理 100 萬筆隨機資料的記憶體停頓 |
+| `RedBlackTree_1000000_nearly_sorted.tsv` | 同上，改用近乎已排序資料 |
 
 ### 圖表
 
 | 位置 | 數據來源 |
 | :--- | :--- |
-| `dowlond/` 下的 `time_*.png`、`memory.png` | `benchmark_results_summary.csv` |
-| `growth_charts/` | `growth` 與 `large`（500 萬筆為第一次量測） |
+| `results/` 下的 `time_*.png`、`memory.png` | `benchmark_results_summary.csv` |
 | `growth_charts_rerun/` | `growth` 與 `large_merged`，**報告採用此份** |
 | `growth_full_charts/` | `growth_full_summary.csv` |
-| `large_charts/` | `large_summary.csv` |
 | `energy_charts/` | `energy_merged_summary.csv` |
 | `selector_evaluation.png` | `selector_evaluation.csv` |
 | `search_variants.png` | `search_variants_summary.csv` |
 | `dynamic_workload.png` | `dynamic_workload.csv` |
 | `en/` | 報告所用圖表的英文版，檔名與數據來源相同 |
+| `archive/growth_charts/` | `growth` 與 `large`（500 萬筆為第一次量測），**舊圖，報告未採用** |
+| `archive/large_charts/` | `large_summary.csv`，**舊圖，報告未採用** |
 
 各資料夾中的圖檔名稱意義相同：
 
