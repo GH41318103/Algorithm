@@ -43,7 +43,9 @@ h1 { font-size: clamp(1.75rem, 3.4vw, 2.5rem); letter-spacing: .01em; }
 .setup { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 0 0 32px; font-size: .9375rem; }
 .setup dt { color: var(--muted); font-size: .8125rem; }
 .setup dd { margin: 0; }
-.results-title { font-size: 1rem; margin-bottom: 8px; }
+.results-title, .questions-title { font-size: 1rem; margin-bottom: 8px; }
+.questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26em), 1fr)); gap: 4px 32px; max-width: 64em; margin: 0 0 24px; padding-left: 1.4em; }
+.questions li::marker { color: var(--accent); font-weight: 600; }
 .results { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--ink); }
 .results li { padding: 14px 24px 0 0; }
 .results li + li { padding-left: 24px; border-left: 1px solid var(--rule); }
@@ -267,6 +269,13 @@ footer ul { margin: 0; padding-left: 1.2em; color: var(--muted); font-size: .937
   <div class="wrap">
     <h1 data-en="Data Structure and Algorithm Benchmarks">資料結構與演算法效能評測</h1>
     <p class="lede" data-en="Eight data structures and algorithms implemented in C++17, with measured execution time and energy. VTune was used to find the bottlenecks, which led to improved implementations and an automatic selection model.">以 C++17 實作 8 種資料結構與演算法，量測執行時間與能量，以 VTune 分析效能瓶頸，並據此改良實作與建立自動選擇模型。</p>
+    <h2 class="questions-title" data-en="Research questions">研究問題</h2>
+    <ol class="questions">
+      <li data-en="How much do algorithms of equal complexity differ in real speed?">複雜度相同的演算法，實際速度相差多少？</li>
+      <li data-en="Where do the differences come from, and can they be reduced?">差距從何而來？能否據此改良？</li>
+      <li data-en="Do faster algorithms also use less energy?">較快的演算法是否也較省電？</li>
+      <li data-en="Can a program pick a suitable algorithm by itself?">程式能否自動選出合適的演算法？</li>
+    </ol>
     <dl class="setup">
       <div><dt data-en="Processor">處理器</dt><dd data-en="Intel Core i7-12700H, one P-core">Intel Core i7-12700H，單一 P-Core</dd></div>
       <div><dt data-en="Compiler">編譯器</dt><dd data-en="GCC 13.2, Release build">GCC 13.2，Release 組態</dd></div>
@@ -1560,7 +1569,7 @@ function trackSection() {
 
 // 每頁對應一個章節；name 只在章節拆成多頁時使用，對應 page.html 的 data-slide。
 const SLIDES = [
-  { section: "top", title: ["主要結果", "Main results"] },
+  { section: "top", title: ["研究問題與主要結果", "Research questions and main results"] },
   { section: "growth", title: ["成長曲線", "Growth curves"] },
   { section: "layout", title: ["節點位置的影響", "Node placement"] },
   { section: "sorting", title: ["排序比較", "Sorting"] },

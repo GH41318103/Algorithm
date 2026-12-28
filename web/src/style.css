@@ -34,7 +34,9 @@ h1 { font-size: clamp(1.75rem, 3.4vw, 2.5rem); letter-spacing: .01em; }
 .setup { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 0 0 32px; font-size: .9375rem; }
 .setup dt { color: var(--muted); font-size: .8125rem; }
 .setup dd { margin: 0; }
-.results-title { font-size: 1rem; margin-bottom: 8px; }
+.results-title, .questions-title { font-size: 1rem; margin-bottom: 8px; }
+.questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26em), 1fr)); gap: 4px 32px; max-width: 64em; margin: 0 0 24px; padding-left: 1.4em; }
+.questions li::marker { color: var(--accent); font-weight: 600; }
 .results { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--ink); }
 .results li { padding: 14px 24px 0 0; }
 .results li + li { padding-left: 24px; border-left: 1px solid var(--rule); }

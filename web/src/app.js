@@ -1033,7 +1033,7 @@ function trackSection() {
 
 // 每頁對應一個章節；name 只在章節拆成多頁時使用，對應 page.html 的 data-slide。
 const SLIDES = [
-  { section: "top", title: ["主要結果", "Main results"] },
+  { section: "top", title: ["研究問題與主要結果", "Research questions and main results"] },
   { section: "growth", title: ["成長曲線", "Growth curves"] },
   { section: "layout", title: ["節點位置的影響", "Node placement"] },
   { section: "sorting", title: ["排序比較", "Sorting"] },

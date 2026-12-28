@@ -198,7 +198,7 @@ python tools\build_web.py
 
 原始檔在 `web/src/`（`page.html`、`style.css`、`app.js`）；`web/index.html` 由腳本產生，請勿直接修改。`app.js` 的成本估計與 `algorithm_selector.cpp`、`dynamic_workload.cpp` 相同，修改公式時兩邊要一起改。
 
-網頁文字為中英成對撰寫：`app.js` 寫成 `t("中文", "English")`，`page.html` 的英文寫在 `data-en`。修改時兩種語言都要更新。「結論與選用建議」的內容與 `report.md` 第 8 節一致，「與邊緣運算節能的關聯」與第 10 節一致，修改建議時兩邊要一起改；其中的倍率由量測資料自動計算。
+網頁文字為中英成對撰寫：`app.js` 寫成 `t("中文", "English")`，`page.html` 的英文寫在 `data-en`。修改時兩種語言都要更新。「研究問題」是報告[研究動機與目的](report.md#研究動機與目的)的精簡版，「結論與選用建議」的內容與 `report.md` 第 8 節一致，「與邊緣運算節能的關聯」與第 10 節一致，修改建議時兩邊要一起改；其中的倍率由量測資料自動計算。
 
 口頭報告時，按右上角的「簡報模式」可全螢幕逐頁顯示，字級依螢幕自動放大。
 
