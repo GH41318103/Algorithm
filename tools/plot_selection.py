@@ -3,6 +3,10 @@
 用法：python tools/plot_selection.py [驗證 CSV] [--output 圖檔]
 圓點為相對最佳解的倍率（幾何平均），橫線延伸到最差的一次。
 """
+# 運作原理：
+#   驗證 CSV 的每列是一個工作，包含自動選擇的成本與每種演算法的實測成本。
+#   以其中最低者為基準（1 倍），計算每種策略慢了幾倍，再統計平均與最差的情況。
+#   平均採用幾何平均，因為比較的是倍率。
 import argparse
 import csv
 import math
@@ -10,6 +14,7 @@ from pathlib import Path
 
 from plot_results import GRID, INK, MUTED, NAMES, PALETTE, SURFACE, NullLocator, plt, style
 
+# 在索引工作中，BinarySearch 代表「排序陣列加二分搜尋」這種結構。
 LABELS = NAMES | {"BinarySearch": "排序陣列"}
 TASKS = {
     "sort": ("排序", ["QuickSort", "MergeSort"]),
@@ -17,10 +22,12 @@ TASKS = {
 }
 
 
+# 讀取指定類型的工作，回傳「策略 -> 相對最佳解的倍率」。
 def load_ratios(path, task, structures):
     ratios = {"auto": []} | {s: [] for s in structures}
     with path.open(encoding="utf-8", newline="") as file:
         reader = csv.DictReader(file)
+        # 由欄位名稱判斷這份檔案驗證的是時間（ms）還是能量（mj）。
         unit = "ms" if "auto_ms" in reader.fieldnames else "mj"
         for row in reader:
             if row["task"] != task:
@@ -33,6 +40,7 @@ def load_ratios(path, task, structures):
     return ratios
 
 
+# 上方為排序，下方為索引，共用同一個橫軸。
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evaluation", nargs="?", type=Path,
@@ -49,6 +57,7 @@ def main():
         axis.set_xscale("log")
         axis.grid(axis="x", color=GRID, linewidth=0.8)
         for position, (name, values) in enumerate(ratios.items()):
+            # 幾何平均：取對數後平均，再取指數還原。
             mean = math.exp(sum(map(math.log, values)) / len(values))
             worst = max(values)
             color = PALETTE[1] if name == "auto" else PALETTE[0]

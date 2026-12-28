@@ -1,3 +1,4 @@
+// 標準函式庫對照組的實作。運作原理見 std_baseline.h。
 #include "std_baseline.h"
 
 #include <algorithm>
@@ -15,6 +16,7 @@ StdIndex<Container>::StdIndex(std::size_t capacity, NodeSource source) {
     clear();
 }
 
+// 先銷毀容器再重設記憶體池，順序相反會讓容器歸還已經失效的節點。
 template <typename Container>
 void StdIndex<Container>::clear() {
     container_.reset();
@@ -24,6 +26,7 @@ void StdIndex<Container>::clear() {
     container_.emplace(typename Container::allocator_type(&state_));
 }
 
+// operator[] 在鍵不存在時會建立次數為 0 的項目，因此可以直接加 1。
 template <typename Container>
 void StdIndex<Container>::insert(std::int64_t key) {
     ++(*container_)[key];
@@ -35,6 +38,7 @@ bool StdIndex<Container>::erase(std::int64_t key) {
     if (found == container_->end()) {
         return false;
     }
+    // 次數減為 0 才真正移除節點，與自製結構相同。
     if (--found->second == 0) {
         container_->erase(found);
     }
@@ -55,6 +59,7 @@ bool StdIndex<Container>::contains(std::int64_t key) const {
 template <typename Container>
 std::uint64_t StdIndex<Container>::sum_range(std::int64_t low, std::int64_t high) const {
     std::uint64_t total = 0;
+    // std::map 有順序，可由下界開始走到上界；std::unordered_map 沒有順序，必須掃描全部。
     if constexpr (std::is_same_v<StdIndex, StdMap>) {
         for (auto it = container_->lower_bound(low);
              it != container_->end() && it->first <= high; ++it) {

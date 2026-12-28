@@ -15,6 +15,21 @@ const char* to_string(NodeLayout layout);
 // 固定槽位大小的記憶體池。
 // 建構時一次配置並觸碰所有分頁，之後 allocate() 不再呼叫作業系統，
 // 因此計時區段量到的是資料結構本身，而不是記憶體配置器或 page fault。
+//
+// 運作原理
+//   把一大塊記憶體切成大小相同的槽位，每個槽位存放一個節點。
+//
+//     memory_  [ 槽 0 ][ 槽 1 ][ 槽 2 ][ 槽 3 ] ...
+//
+//   Sequential：依序交出槽 0、1、2...，連續建立的節點在記憶體中相鄰。
+//   Scattered： 依打亂後的順序交出，例如槽 7、2、9...，連續建立的節點散落各處。
+//   兩種模式的節點數與記憶體總量相同，唯一的差別是位置，因此能單獨量測「位置」的影響。
+//
+//   歸還的槽位以串列串接：用槽位本身存放「下一個空槽位」的位址，不需要額外的記憶體。
+//
+//     free_list_ -> [ 空槽 5 ] -> [ 空槽 2 ] -> nullptr
+//
+// 複雜度：allocate、deallocate、reset 皆為 O(1)。
 class MemoryPool {
 public:
     static constexpr std::size_t kAlignment = 64;  // 對齊 cache line

@@ -14,6 +14,15 @@
 #include "memory_pool.h"
 
 // 標準函式庫對照組，用來檢驗自製實作的品質。不屬於 8 種演算法。
+//
+// 運作原理
+//   std::map 通常以紅黑樹實作，std::unordered_map 通常以分離鏈結的雜湊表實作，
+//   正好對應本專案的 RedBlackTree 與 HashTable；std::lower_bound 則對應二分搜尋。
+//
+//   自製結構使用預先配置的記憶體池，標準容器則預設逐一配置節點，兩者的條件不同。
+//   因此透過自訂的配置器，讓標準容器也能使用同一種記憶體池：
+//     NodeSource::Heap  與一般使用方式相同，比較「直接拿來用」的差距
+//     NodeSource::Pool  記憶體條件相同，比較演算法本身的差距
 
 // 節點的記憶體來源。
 enum class NodeSource {
@@ -28,6 +37,8 @@ struct AllocationState {
     std::size_t bytes = 0;
 };
 
+// 標準容器的配置器：容器需要記憶體時呼叫 allocate，歸還時呼叫 deallocate。
+// 容器會將配置器轉換成內部節點的型別，因此以 state 指標共用同一份統計與記憶體池。
 template <typename T>
 struct BaselineAllocator {
     using value_type = T;
@@ -36,6 +47,7 @@ struct BaselineAllocator {
     template <typename U>
     BaselineAllocator(const BaselineAllocator<U>& other) : state(other.state) {}
 
+    // 累計容器要求的位元組數，作為記憶體用量。
     T* allocate(std::size_t n) {
         state->bytes += n * sizeof(T);
         return static_cast<T*>(use_pool(n) ? state->pool->allocate()

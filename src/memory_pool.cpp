@@ -1,3 +1,4 @@
+// 記憶體池的實作。運作原理見 memory_pool.h。
 #include "memory_pool.h"
 
 #include <cstring>
@@ -19,6 +20,8 @@ MemoryPool::MemoryPool(std::size_t slot_size, std::size_t slot_count, NodeLayout
     }
 
     if (layout == NodeLayout::Scattered) {
+        // Fisher-Yates 洗牌：由後往前，每個位置與前方（含自己）的隨機位置交換，
+        // 每一種排列出現的機率相同。order_[i] 為第 i 次配置要交出的槽位編號。
         order_.resize(slot_count);
         std::iota(order_.begin(), order_.end(), 0u);
         std::mt19937_64 engine(42);  // 固定種子，確保每次執行的配置完全相同
@@ -28,6 +31,7 @@ MemoryPool::MemoryPool(std::size_t slot_size, std::size_t slot_count, NodeLayout
         }
     }
 
+    // 寫入一次，讓作業系統現在就分配實體記憶體；否則第一次存取才分配，會混入計時。
     const std::size_t bytes = slot_size * slot_count;
     memory_ = static_cast<unsigned char*>(
         ::operator new(bytes, std::align_val_t{kAlignment}));
@@ -38,6 +42,8 @@ MemoryPool::~MemoryPool() {
     ::operator delete(memory_, std::align_val_t{kAlignment});
 }
 
+// 歸還：在槽位中寫入目前的串列開頭，再讓自己成為新的開頭。
+// 以 memcpy 存取，是因為槽位原本存放的是其他型別的物件。
 void MemoryPool::deallocate(void* slot) {
     if (slot_size_ < sizeof(void*)) {
         throw std::logic_error("MemoryPool: 槽位太小，無法個別歸還");
@@ -47,6 +53,7 @@ void MemoryPool::deallocate(void* slot) {
     ++freed_;
 }
 
+// 配置：優先取用歸還過的槽位，沒有時才取下一個從未用過的槽位。
 void* MemoryPool::allocate() {
     if (free_list_ != nullptr) {
         void* slot = free_list_;
@@ -57,6 +64,7 @@ void* MemoryPool::allocate() {
     if (used_ == slot_count_) {
         throw std::bad_alloc();
     }
+    // order_ 為空代表 Sequential，直接依序使用。
     const std::size_t slot = order_.empty() ? used_ : order_[used_];
     ++used_;
     return memory_ + slot * slot_size_;

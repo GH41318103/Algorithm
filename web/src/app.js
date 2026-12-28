@@ -1,5 +1,17 @@
 "use strict";
 
+// 互動展示網頁的程式。由 tools/build_web.py 填入 index.html，不使用外部函式庫。
+//
+// 運作原理
+//   DATA    build_web.py 產生的量測資料，寫在 app.js 之前；每個點為 [資料量, 平均, 最小, 最大]。
+//   狀態    各區有一個物件（growth、sorting、selector...）記錄目前選擇的條件。
+//   繪製    各區有一個 draw 函式，依狀態從 DATA 取出資料，重新產生圖表、表格與說明文字。
+//
+//   操作控制項時：更新狀態 -> 呼叫該區的 draw 函式。
+//   切換語言時：由 render() 重建全部文字；狀態不變，因此選擇的條件會保留。
+//
+//   文字中的倍率都由 DATA 計算，重新量測後不必手動修改。
+
 // ---- 語言：文字以 [中文, 英文] 成對撰寫；page.html 的英文寫在 data-en ----
 
 let language = "zh";
@@ -10,6 +22,7 @@ const labels = (options) => Object.fromEntries(Object.entries(options).map(([key
 // ---- 名稱與顏色：顏色固定跟著結構，不隨篩選改變 ----
 
 const COLORS = { blue: "#1f63a8", orange: "#d2622a", green: "#1b8f7a", violet: "#7b5ea7", grey: "#7a8593" };
+// 每個結構的 [中文與英文名稱, 顏色, 標記形狀]。顏色與形狀並用，不靠顏色也能分辨。
 const STRUCTURES = {
   Array: [["陣列", "Array"], "blue", "circle"],
   LinkedList: [["鏈結串列", "Linked list"], "orange", "square"],
@@ -54,8 +67,10 @@ const WORKLOADS = {
 
 // ---- 格式 ----
 
+// 都以三位有效數字顯示；measured 會補上結尾的 0，例如 1.50。
 const round = (value) => value.toLocaleString("en-US", { maximumSignificantDigits: 3 });
 const measured = (value) => value.toLocaleString("en-US", { minimumSignificantDigits: 3, maximumSignificantDigits: 3 });
+// 由大到小找出第一個不超過數值的單位，例如 1500 µs 會顯示為 1.50 ms。
 const scaled = (value, units, digits = measured) => {
   const unit = units.find(([limit]) => value >= limit) || units[units.length - 1];
   return `${digits(value / unit[0])} ${unit[1]}`;
@@ -79,8 +94,10 @@ const formatTimes = (ratio) => (ratio >= 100 ? Math.round(ratio).toLocaleString(
 
 // ---- 成本模型：與 src/algorithm_selector.cpp、src/dynamic_workload.cpp 相同 ----
 
+// 去除重複並由小到大排列。
 const unique = (values) => [...new Set(values)].sort((a, b) => a - b);
 
+// 找出包圍 value 的兩個相鄰刻度；超出範圍時回傳最靠近端點的一對。
 function bracket(ticks, value) {
   let upper = ticks.findIndex((tick) => tick >= value);
   if (upper < 0) upper = ticks.length - 1;
@@ -91,9 +108,11 @@ function bracket(ticks, value) {
   return [ticks[upper - 1], ticks[upper]];
 }
 
+// 線性內插：通過 (x0, y0) 與 (x1, y1) 的直線在 x 處的高度。
 const interpolate = (x, x0, x1, y0, y1) => (x1 === x0 ? y0 : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0));
 
 // profile = { size, disorder, few }；成本為毫秒，或以能量為目標時的毫焦耳。
+// 在「錯位比例 x 資料量」的格點上，以對數座標做雙線性內插。
 function estimate(structure, operation, profile, energy) {
   const few = profile.few && (operation !== "sort" || profile.disorder > 0.5);
   const rows = DATA.calibration.filter((p) => p.s === structure && p.o === operation && p.f === few);
@@ -111,10 +130,12 @@ function estimate(structure, operation, profile, energy) {
   return Math.exp(interpolate(Math.log(disorder), Math.log(d0), Math.log(d1), atSize(d0), atSize(d1)));
 }
 
+// 兩種排序的估計成本。
 function sortCosts(profile, energy) {
   return ["QuickSort", "MergeSort"].map((s) => [s, estimate(s, "sort", profile, energy)]);
 }
 
+// 索引的總成本 = 建立一次 + 查詢次數 x 單次查詢。
 function indexCosts(profile, queries, energy) {
   return ["HashTable", "RedBlackTree", "BinarySearch"].map((s) =>
     [s, estimate(s, "build", profile, energy) + queries * estimate(s, "search", profile, energy)]);
@@ -139,6 +160,8 @@ const cheapest = (costs) => costs.reduce((best, item) => (item[1] < best[1] ? it
 
 // ---- 介面元件 ----
 
+// 以下為產生網頁元素的小工具。element 產生 HTML，svg 產生圖形；
+// 文字一律以文字節點加入，不會被當成 HTML 解讀。
 const $ = (id) => document.getElementById(id);
 
 function element(tag, attributes = {}, ...children) {
@@ -155,6 +178,7 @@ function svg(tag, attributes = {}, text) {
   return node;
 }
 
+// 一排按鈕，同時只有一個被選取。aria-pressed 讓螢幕閱讀器也能得知目前的選擇。
 function segments(container, options, value, onChange) {
   const buttons = Object.entries(options).map(([key, label]) => {
     const button = element("button", { type: "button", "aria-pressed": key === value }, label);
@@ -167,6 +191,7 @@ function segments(container, options, value, onChange) {
   container.replaceChildren(...buttons);
 }
 
+// 資料點的標記：圓形、方形、三角形或菱形，加上白邊以便在線上辨識。
 function marker(shape, x, y, color, r = 4.5) {
   const paths = {
     square: `M${x - r + 0.5} ${y - r + 0.5}h${2 * r - 1}v${2 * r - 1}h${1 - 2 * r}z`,
@@ -177,12 +202,14 @@ function marker(shape, x, y, color, r = 4.5) {
   return shape === "circle" ? svg("circle", { cx: x, cy: y, r, ...style }) : svg("path", { d: paths[shape], ...style });
 }
 
+// 圖例與提示中的小圖示。
 function swatch(shape, color) {
   const icon = svg("svg", { width: 16, height: 16, "aria-hidden": true });
   icon.append(marker(shape, 8, 8, color));
   return icon;
 }
 
+// 線性刻度：間距取 1、2、5 乘以 10 的次方，讓刻度為容易閱讀的整數。
 function linearTicks(max) {
   const rough = max / 5;
   const power = 10 ** Math.floor(Math.log10(rough));
@@ -190,6 +217,7 @@ function linearTicks(max) {
   return Array.from({ length: Math.floor(max / step + 1e-9) + 1 }, (_, i) => i * step);
 }
 
+// 對數刻度：每個 10 的次方一格；超過 7 格時等距省略。
 function logTicks(min, max) {
   const ticks = [];
   for (let e = Math.floor(Math.log10(min)); e <= Math.ceil(Math.log10(max)); e += 1) ticks.push(10 ** e);
@@ -199,6 +227,7 @@ function logTicks(min, max) {
 
 // 最快者易主的位置。兩側都須有領先超過兩成的量測點，才不會把誤差造成的來回交錯算進去。
 function crossings(series) {
+  // 由小到大檢查每個資料量，記錄領先者；領先者改變時，往回找出交叉發生的區間。
   const own = series.filter((s) => !s.key.startsWith("Std"));
   const xs = own[0].points.map((p) => p[0]);
   const found = [];
@@ -216,10 +245,12 @@ function crossings(series) {
   return found;
 }
 
+// 估計文字寬度（像素）：中文較寬，英文與數字較窄。用於排版，不需要精確。
 const textWidth = (text) => [...text].reduce((n, c) => n + (c > "ÿ" ? 14.5 : 8), 0);
 
 // 折線圖。options: series [{name, color, shape, points: [[x, y, low, high]]}]、format、log、xTicks、cursor、short（較矮）
 function lineChart(container, options) {
+  // 以下依序為：計算範圍與刻度、座標換算、交叉點、繪製圖形、標籤、互動提示。
   const width = Math.max(container.clientWidth, 280);
   const compact = width < 640;
   const height = present.on ? (options.smooth || options.short ? 270 : 370) : compact || options.short ? 320 : 430;
@@ -233,10 +264,12 @@ function lineChart(container, options) {
   const y1 = options.log ? Math.log(high * 1.3) : high * 1.06;
   const longest = Math.max(...series.map((s) => textWidth(s.name)));
   const box = { left: 74, right: width - (compact ? 14 : longest + 22), top: 14, bottom: height - 48 };
+  // 資料量換算為水平位置，橫軸固定為對數。
   const x = (v) => box.left + 8 + (box.right - box.left - 16) *
     (Math.log(v / xs[0]) / Math.log(xs[xs.length - 1] / xs[0]));
   // 交叉點的說明排在繪圖區上方，彼此重疊時換行
   const value = (v) => (options.log ? Math.log(v) : v);
+  // 在兩個量測點之間，以差距的比例推算兩條線相交的位置。
   const marks = crossings(series).map(({ from, to, k, low: a, high: b }) => {
     const gap = (i) => value(from.points[i][1]) - value(to.points[i][1]);
     const part = gap(k) / (gap(k) - gap(k + 1));
@@ -250,8 +283,10 @@ function lineChart(container, options) {
   });
   marks.forEach((m, i) => { while (marks.slice(0, i).some((o) => o.row === m.row && Math.abs(o.middle - m.middle) < o.half + m.half + 12)) m.row += 1; });
   box.top += marks.length ? 22 * (Math.max(...marks.map((m) => m.row)) + 1) : 0;
+  // 數值換算為垂直位置。SVG 的 y 軸向下，因此由底部往上減。
   const y = (v) => box.bottom - (box.bottom - box.top) * (((options.log ? Math.log(v) : v) - y0) / (y1 - y0));
 
+  // 以 SVG 繪製：先畫格線與刻度，再畫範圍、曲線與標記，後畫的會蓋住先畫的。
   const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, height, tabindex: 0, role: "img", "aria-label": options.label });
   for (const tick of yTicks) {
     const at = y(tick);
@@ -308,6 +343,7 @@ function lineChart(container, options) {
 
   // 滑鼠、觸控與方向鍵共用同一組提示
   let index = xs.length - 1;
+  // 顯示第 i 個資料量的垂直線與提示框，各系列由大到小排列，與線條的上下順序一致。
   const show = (i, clientX, clientY) => {
     index = i;
     crosshair.setAttribute("x1", x(xs[i]));
@@ -325,11 +361,13 @@ function lineChart(container, options) {
     const tip = $("tip");
     tip.replaceChildren(element("b", {}, formatItems(xs[i])), table);
     tip.hidden = false;
+    // 提示框放在游標右側；空間不足時改放左側，並限制在視窗之內。
     const left = clientX + 18 + tip.offsetWidth > innerWidth ? clientX - tip.offsetWidth - 18 : clientX + 18;
     tip.style.left = `${Math.max(8, left)}px`;
     tip.style.top = `${Math.max(8, Math.min(clientY - tip.offsetHeight / 2, innerHeight - tip.offsetHeight - 8))}px`;
   };
   const hide = () => { crosshair.setAttribute("visibility", "hidden"); $("tip").hidden = true; };
+  // 由滑鼠位置找出最接近的資料量。
   const point = (event) => {
     const area = chart.getBoundingClientRect();
     const at = ((event.clientX - area.left) * width) / area.width;
@@ -389,10 +427,12 @@ function bars(container, items, format, { max, best } = {}) {
   }));
 }
 
+// 圖表標題與較淡的補充說明。
 function caption(container, title, detail) {
   container.replaceChildren(title, element("small", {}, detail));
 }
 
+// 將 DATA 中的資料配上名稱、顏色與形狀，轉成 lineChart 需要的格式；沒有資料的結構會略過。
 const makeSeries = (styles, source) => Object.keys(styles).filter((key) => source[key]).map((key) => {
   const [name, color, shape] = styles[key];
   return { key, name: label(name), color: COLORS[color], shape, points: source[key] };
@@ -456,6 +496,7 @@ function describeCrossings(container, series) {
 
 const growth = { operation: "Linear/traverse", distribution: "random", scale: "linear" };
 
+// 依目前的操作、分布與座標軸，重畫成長曲線、說明文字與數據表。
 function drawGrowth() {
   const series = makeSeries(STRUCTURES, DATA.growth[growth.operation][growth.distribution]);
   summarize($("growth-insight"), series);
@@ -473,11 +514,13 @@ function drawGrowth() {
 
 // ---- 節點位置 ----
 
+// 將結構的單一資料點轉成橫條圖的項目。
 const barItems = (source) => Object.keys(STRUCTURES).filter((key) => source[key]).map((key) => {
   const [[, value, low, high]] = source[key];
   return { key, name: label(STRUCTURES[key][0]), color: COLORS[STRUCTURES[key][1]], value, low, high };
 });
 
+// 比較節點相鄰與散落。兩張圖共用相同的滿格數值，長度才能直接比較。
 function drawLayout() {
   const { adjacent, scattered } = DATA.layout;
   const groups = [["layout-adjacent", barItems(adjacent)], ["layout-scattered", barItems(scattered)]];
@@ -504,6 +547,7 @@ function drawLayout() {
 
 const sorting = { distribution: "random" };
 
+// 上方比較自製排序與標準函式庫，下方比較兩種 pivot 選擇遇到升序輸入的時間。
 function drawSorting() {
   const items = barItems(DATA.sorting[sorting.distribution]);
   const best = items.reduce((a, b) => (b.value < a.value ? b : a)).key;
@@ -529,6 +573,7 @@ function drawSorting() {
 
 const resource = { operation: "Sort/sort", distribution: "nearly_sorted" };
 
+// 上方為 CPU 能量，下方為記憶體用量。
 function drawResources() {
   const source = DATA.energy[resource.operation][resource.distribution];
   const items = Object.keys(STRUCTURES).filter((key) => source[key]).map((key) => {
@@ -561,12 +606,16 @@ function drawResources() {
 
 // ---- 自動選擇 ----
 
+// 目前的工作與條件。索引、排序與動態工作各自使用其中一部分。
 const selector = {
   task: "index", size: 1e6, trait: "random", disorder: 0.01, queries: 1e5, goal: "time",
   dynamicSize: 1e5, update: 0.3, range: 0.01,
 };
+// 保留兩位有效數字，讓滑桿的數值容易閱讀。
 const tidy = (value) => Number(value.toPrecision(2));
 
+// 滑桿。對數滑桿將 0 到 200 格換算為 min 到 max，
+// 每格的倍率相同，因此 1,000 到 1,000 萬之間都容易調整。
 function slider(name, { min, max, value, log, step, format, onInput }) {
   const steps = 200;
   const input = element("input", log ? { type: "range", min: 0, max: steps, step: 1 } : { type: "range", min, max, step });
@@ -584,6 +633,7 @@ function slider(name, { min, max, value, log, step, format, onInput }) {
   return field;
 }
 
+// 有標題的一組按鈕。
 function choice(name, options, value, onChange) {
   const box = element("div", { class: "segments" });
   segments(box, options, value, onChange);
@@ -592,6 +642,7 @@ function choice(name, options, value, onChange) {
 
 const percent = (value) => `${round(value * 100)}%`;
 
+// 依工作類型產生需要的控制項，例如只有近乎已排序的資料才需要設定錯位比例。
 function buildInputs() {
   const form = $("selector-inputs");
   if (selector.task === "dynamic") {
@@ -616,6 +667,7 @@ function buildInputs() {
   form.replaceChildren(...fields);
 }
 
+// 以目前的條件，計算各選項在指定資料量下的估計成本。
 function selectorCosts(size) {
   if (selector.task === "dynamic") {
     const mix = { lookup: 1 - selector.update - selector.range, update: selector.update, range: selector.range };
@@ -629,6 +681,7 @@ function selectorCosts(size) {
   return selector.task === "sort" ? sortCosts(profile, energy) : indexCosts(profile, selector.queries, energy);
 }
 
+// 顯示建議的演算法、各選項的估計成本，以及成本隨資料量的變化。
 function drawSelector() {
   const dynamic = selector.task === "dynamic";
   const size = dynamic ? selector.dynamicSize : selector.size;
@@ -653,6 +706,7 @@ function drawSelector() {
   }
 
   const [from, to] = dynamic ? [1000, 1e6] : [20000, 5e6];
+  // 在對數座標上等距取 41 個資料量，各自估計成本後連成曲線。
   const sizes = Array.from({ length: 41 }, (_, i) => (i === 40 ? to : tidy(from * (to / from) ** (i / 40))));
   const source = {};
   for (const n of unique(sizes)) {
@@ -673,6 +727,7 @@ function drawSelector() {
     `Validated by measurement on data not used in calibration: picked the ${energy ? "lowest-energy" : "fastest"} option in ${e.optimal} of ${e.total} tasks.`);
 }
 
+// 切換工作類型，並重建對應的控制項。
 function chooseTask(task) {
   selector.task = task;
   buildInputs();
@@ -683,6 +738,7 @@ function chooseTask(task) {
 
 let vtuneSize = "5000000";
 
+// 三種二分搜尋的查詢時間。
 function drawBinary() {
   const series = makeSeries(SEARCHES, DATA.searches);
   const at = (key) => DATA.searches[key][DATA.searches[key].length - 1][1];
@@ -716,6 +772,7 @@ const eytzingerCells = [null];
 }(0, 1));
 
 // 各版本依序讀取的位置；prefetch 為該步驟預先讀取的快取行。
+// 原版：檢查中間的元素，範圍縮小一半。
 function walkOriginal(target) {
   const steps = [];
   let [low, high] = [0, WALK_SIZE];
@@ -727,6 +784,7 @@ function walkOriginal(target) {
   return steps;
 }
 
+// 無分支：固定減去一半的長度，比較結果只決定起點是否前進。
 function walkBranchless(target) {
   const steps = [];
   let [base, length] = [0, WALK_SIZE];
@@ -739,6 +797,7 @@ function walkBranchless(target) {
   return steps;
 }
 
+// Eytzinger：由位置 1 開始，往左為 2k，往右為 2k+1；同時預取位置 8k 到 8k+7 這一條快取行。
 function walkEytzinger(target) {
   const steps = [];
   let node = 1;
@@ -760,6 +819,7 @@ function lineStates(steps, count) {
   return lines;
 }
 
+// 畫出 8 條快取行，標示走過的位置與快取行的狀態，並以文字說明目前的步驟。
 function walkGrid(title, cells, steps) {
   const lines = lineStates(steps, walk.step);
   const visited = steps.slice(0, walk.step).map(({ at }) => at);
@@ -786,6 +846,7 @@ function walkGrid(title, cells, steps) {
   return element("div", {}, element("h3", {}, title), grid, element("p", { class: "status" }, status + found));
 }
 
+// 更新示意圖、按鈕狀態與累計次數的表格。
 function drawWalk() {
   const { target, step } = walk;
   const [original, branchless, eytzinger] = [walkOriginal, walkBranchless, walkEytzinger].map((run) => run(target));
@@ -809,17 +870,20 @@ function drawWalk() {
   $("walk-table").replaceChildren(table);
 }
 
+// 停止自動播放。
 function stopWalk() {
   clearInterval(walk.timer);
   walk.timer = null;
 }
 
+// 手動移到指定的步驟，範圍為 0 到 6。
 function moveWalk(step) {
   stopWalk();
   walk.step = Math.min(Math.max(step, 0), 6);
   drawWalk();
 }
 
+// 自動播放：每 1.1 秒前進一步，走完後停止；播放中再按一次則暫停。
 function playWalk() {
   if (walk.timer) { stopWalk(); drawWalk(); return; }
   if (walk.step === 6) walk.step = 0;
@@ -831,6 +895,7 @@ function playWalk() {
   drawWalk();
 }
 
+// 三種版本的管線損失比例，資料來自 VTune。
 function drawVtune() {
   const panels = [["mispredict", t("分支預測錯誤", "Branch mispredictions")], ["memory", t("等待記憶體", "Waiting for memory")]];
   $("vtune-bars").replaceChildren(...panels.map(([field, title]) => {
@@ -846,6 +911,7 @@ function drawVtune() {
 
 const dynamic = { workload: "update_range", baseline: false };
 
+// 動態工作負載。勾選後另外顯示標準函式庫，但文字說明只比較自製的結構。
 function drawDynamic() {
   const styles = Object.fromEntries(["HashTable", "RedBlackTree", "SortedArray", ...(dynamic.baseline ? ["StdUnorderedMap", "StdMap"] : [])]
     .map((key) => [key, STRUCTURES[key]]));
@@ -862,12 +928,14 @@ function drawDynamic() {
 
 // ---- 邊緣運算：論點與 report.md 第 10 節相同，數值由量測資料計算 ----
 
+// 各項節能議題對應的證據，數值取自 100 萬筆的能量評測。
 function drawEdge() {
   const { energy, power, evaluation } = DATA;
   const mean = (operation, distribution, key) => energy[operation][distribution][key][0];
   const [hash, tree] = ["HashTable", "RedBlackTree"].map((key) => mean("Search/search", "random", key));
   const [quick, merge] = ["QuickSort", "MergeSort"].map((key) => mean("Sort/sort", "nearly_sorted", key));
   const near = (operation, key) => mean(operation, "nearly_sorted", key);
+  // 兩種索引總能量相等的查詢次數 = 建立能量的差距 / 單次查詢能量的差距。
   const breakEven = tidy(1e5 * (near("Search/build", "HashTable") - near("Search/build", "BinarySearch"))
     / (near("Search/search", "BinarySearch") - near("Search/search", "HashTable")));
   const watts = power.map((w) => Math.round(w)).join("–");
@@ -895,6 +963,7 @@ function fillAdvice(container, heads, items) {
 
 // ---- 結論：建議與 report.md 第 8 節相同，倍率由量測資料計算 ----
 
+// 依使用情況列出建議、實測倍率與注意事項。
 function drawConclusion() {
   const last = (points) => points[points.length - 1][1];
   const ratio = (source, slow, fast) => formatTimes(last(source[slow]) / last(source[fast]));
@@ -927,6 +996,7 @@ function drawConclusion() {
 
 // ---- 主要結果與導覽 ----
 
+// 頁首的四個主要數字。
 function showResults() {
   const last = (points) => points[points.length - 1][1];
   const { BinarySearch, EytzingerSearch } = DATA.searches;
@@ -945,6 +1015,7 @@ function showResults() {
     `Share of tasks where the automatic selection model picked the fastest option (${optimal} of ${total})`);
 }
 
+// 捲動時，在導覽列標示目前閱讀的章節。
 function trackSection() {
   const links = [...document.querySelectorAll("nav a")];
   const update = () => {
@@ -994,6 +1065,7 @@ function fitSlide() {
   drawAll();
 }
 
+// 切換到第 index 頁：只顯示該頁的章節，並更新下方的頁碼與按鈕。
 function showSlide(index) {
   const next = Math.min(Math.max(index, 0), SLIDES.length - 1);
   const { section, name, title } = SLIDES[next];
@@ -1010,12 +1082,14 @@ function showSlide(index) {
   fitSlide();
 }
 
+// 進入簡報模式，由指定的頁面開始。
 function startPresenting(index) {
   present.on = true;
   document.body.classList.add("presenting");
   showSlide(index);
 }
 
+// 離開簡報模式，還原所有樣式，並捲動到剛才的章節。
 function stopPresenting() {
   if (!present.on) return;
   const { section } = SLIDES[present.index];
@@ -1060,6 +1134,7 @@ function buildHandout() {
   document.body.replaceChildren(sheets);
 }
 
+// 設定簡報的按鈕與快捷鍵，並處理網址參數 ?slide=N 與 ?handout。
 function setUpPresenting() {
   $("present-start").addEventListener("click", () => {
     const reading = readingSection();
@@ -1088,11 +1163,13 @@ function setUpPresenting() {
 
 // ---- 語言切換 ----
 
+// 以目前的語言填入下拉選單。
 function fillSelect(select, options, value) {
   select.replaceChildren(...Object.entries(labels(options)).map(([key, text]) => element("option", { value: key }, text)));
   select.value = value;
 }
 
+// 重畫所有圖表；視窗寬度改變時也會呼叫。
 function drawAll() {
   drawGrowth();
   drawLayout();
@@ -1146,6 +1223,7 @@ function preferredLanguage() {
 const readingSection = () => [...document.querySelectorAll("section")]
   .filter((s) => s.getBoundingClientRect().top < innerHeight * 0.4).pop();
 
+// 切換語言並記住選擇。
 function switchLanguage(next) {
   if (next === language) return;
   // 兩種語言的段落高度不同，切換後讓正在看的章節留在原位
@@ -1160,6 +1238,7 @@ function switchLanguage(next) {
 
 // ---- 啟動 ----
 
+// 程式的起點：決定語言、產生內容、綁定控制項。
 function start() {
   language = preferredLanguage();
   render();
@@ -1176,6 +1255,7 @@ function start() {
   $("dynamic-baseline").addEventListener("change", (event) => { dynamic.baseline = event.target.checked; drawDynamic(); });
   trackSection();
   setUpPresenting();
+  // 只有寬度改變才需要重畫；手機捲動時網址列收合只會改變高度。
   let lastWidth = innerWidth;
   addEventListener("resize", () => {
     if ($("sheets")) return;

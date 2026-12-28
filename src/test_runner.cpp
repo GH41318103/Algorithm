@@ -1,3 +1,4 @@
+// 測試執行器的實作。量測流程見 test_runner.h。
 #include "test_runner.h"
 
 #include <algorithm>
@@ -28,6 +29,7 @@ double measure_ms(BenchmarkCase& test, const std::string& operation, std::size_t
 }
 
 // 決定唯讀操作要批次重複幾次，才能讓一個樣本達到 kMinimumSampleMs。
+// 先由 1 次開始加倍，直到時間長到足以可靠量測，再依此推算所需的次數。
 std::size_t choose_repeats(BenchmarkCase& test, const std::string& operation) {
     if (!test.is_read_only(operation)) {
         return 1;
@@ -44,6 +46,7 @@ std::size_t choose_repeats(BenchmarkCase& test, const std::string& operation) {
 }
 
 // 重複執行操作一段時間，推算單次操作的能量。與計時分開進行，不影響計時結果。
+// 單次操作可能比能量計數器的更新間隔還短，因此累積一段時間後再除以執行次數。
 EnergyResult measure_energy(BenchmarkCase& test, const std::string& operation,
                             std::size_t repeats, double seconds, double idle_watts,
                             EnergyMeter& meter) {
@@ -62,10 +65,13 @@ EnergyResult measure_energy(BenchmarkCase& test, const std::string& operation,
                                 idle_watts);
 }
 
+// 各類別的操作數：線性 3 種（建立、走訪、搜尋）、搜尋 2 種（建立、搜尋）、排序 1 種。
+// 只用來估計能量量測需要的時間。
 std::size_t operation_count(const std::string& category) {
     return category == "Linear" ? 3 : category == "Search" ? 2 : 1;
 }
 
+// 在 VTune 與錯誤訊息中顯示的名稱。
 std::string section_name(const CaseInfo& info, const Dataset& dataset) {
     return info.category + "/" + info.structure + " [" + to_string(dataset.distribution) +
            ", size=" + std::to_string(dataset.size) + ", seed=" + std::to_string(dataset.seed) +
@@ -74,6 +80,8 @@ std::string section_name(const CaseInfo& info, const Dataset& dataset) {
 
 }  // namespace
 
+// 截尾中位數：排序後去除頭尾各一個，再取中間值。
+// 偶發的干擾只會讓樣本變慢，因此中位數比平均值更能代表正常情況。
 double trimmed_median(std::vector<double> samples) {
     if (samples.empty()) {
         throw std::invalid_argument("trimmed_median: 沒有樣本");
@@ -88,6 +96,7 @@ double trimmed_median(std::vector<double> samples) {
                                    : (samples[middle - 1] + samples[middle]) / 2.0;
 }
 
+// 由登錄表挑出要執行的演算法：未指定時為 8 種演算法，有指定時則依名稱。
 TestRunner::TestRunner(RunnerConfig config) : config_(std::move(config)) {
     for (CaseInfo& info : make_all_cases(config_.cases)) {
         const auto& wanted = config_.structures;
@@ -99,6 +108,8 @@ TestRunner::TestRunner(RunnerConfig config) : config_(std::move(config)) {
     }
 }
 
+// 由外到內依序為資料量、分布、種子、演算法、操作。
+// 同一組資料只產生一次，所有演算法使用完全相同的輸入。
 std::vector<BenchmarkRecord> TestRunner::run() const {
     std::vector<BenchmarkRecord> records;
     const std::size_t total =
@@ -127,6 +138,7 @@ std::vector<BenchmarkRecord> TestRunner::run() const {
                 const Dataset dataset =
                     generate_dataset(distribution, size, seed, config_.linear_queries,
                                      config_.index_queries, config_.generator);
+                // 先量測閒置時的功率，之後用來計算扣除閒置功耗的淨能量。
                 const double idle_watts = meter ? meter->measure_idle_watts(kIdleSeconds) : 0.0;
                 // (類別, 操作) -> 第一個演算法得到的結果，供後續演算法比對
                 std::map<std::pair<std::string, std::string>, std::uint64_t> expected;
@@ -148,6 +160,7 @@ std::vector<BenchmarkRecord> TestRunner::run() const {
                         }
 
                         const std::uint64_t result = test->result();
+                        // 第一個演算法的結果會被記錄下來，之後的演算法都必須與它相同。
                         const auto entry =
                             expected.emplace(std::make_pair(info.category, operation), result);
                         if (entry.first->second != result) {
@@ -158,6 +171,7 @@ std::vector<BenchmarkRecord> TestRunner::run() const {
                         records.push_back({info.category, info.structure, operation, info.variant,
                                            distribution, size, seed, trimmed_median(samples),
                                            test->memory_bytes()});
+                        // 能量另外重複執行並量測，不影響上方已完成的計時。
                         if (meter) {
                             records.back().energy = measure_energy(
                                 *test, operation, repeats,
@@ -171,6 +185,8 @@ std::vector<BenchmarkRecord> TestRunner::run() const {
     return records;
 }
 
+// 彙整：將相同演算法、操作、分布與資料量的各種子合併為一筆，計算平均、最小與最大值。
+// index 記錄每種組合在 summaries 中的位置，輸出順序因此與執行順序相同。
 std::vector<SummaryRecord> summarize(const std::vector<BenchmarkRecord>& records) {
     std::vector<SummaryRecord> summaries;
     std::map<std::tuple<std::string, std::string, Distribution, std::size_t>, std::size_t> index;

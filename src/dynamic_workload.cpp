@@ -1,3 +1,4 @@
+// 動態工作負載的實作。運作原理見 dynamic_workload.h。
 #include "dynamic_workload.h"
 
 #include <algorithm>
@@ -29,6 +30,8 @@ constexpr const char* kHeader = "structure,operation,size,nanoseconds";
 const std::vector<std::string> kOperations = {"lookup", "update", "range"};
 
 // 依序執行所有操作，回傳結果摘要。
+// 將每次的結果累加起來，一方面避免編譯器省略沒有用到的查詢，
+// 另一方面可確認每種結構都得到相同的答案。
 template <typename Index>
 std::uint64_t replay(Index& index, const std::vector<WorkloadOperation>& operations) {
     std::uint64_t digest = 0;
@@ -51,6 +54,7 @@ std::uint64_t replay(Index& index, const std::vector<WorkloadOperation>& operati
     return digest;
 }
 
+// 恢復到初始狀態，讓每次量測的起點相同。排序陣列一次建立，其他結構逐筆插入。
 template <typename Index>
 void rebuild(Index& index, const std::vector<std::int64_t>& values) {
     index.clear();
@@ -61,6 +65,7 @@ void rebuild(Index& index, const std::vector<std::int64_t>& values) {
 
 void rebuild(SortedArray& array, const std::vector<std::int64_t>& values) { array.build(values); }
 
+// 量測一種結構：重建、暖機、計時，重複數次後取截尾中位數。
 template <typename Index>
 DynamicResult measure(Index index, const DynamicWorkload& workload, std::size_t iterations) {
     std::vector<double> samples;
@@ -71,6 +76,7 @@ DynamicResult measure(Index index, const DynamicWorkload& workload, std::size_t 
         const double start = now_ms();
         const std::uint64_t timed = replay(*index, workload.operations);
         const double elapsed = now_ms() - start;
+        // 將暖機與計時兩段的結果合成一個數值，供不同結構之間比對。
         digest = warmup * 31 + timed;
         samples.push_back(elapsed);
         if (elapsed > kVeryLongRunMs || (elapsed > kLongRunMs && samples.size() >= 3)) {
@@ -81,6 +87,7 @@ DynamicResult measure(Index index, const DynamicWorkload& workload, std::size_t 
             digest};
 }
 
+// 比例的總和必須為 1；浮點數相加會有極小的誤差，因此允許 1e-9 的差距。
 void check_mix(OperationMix mix) {
     if (!(mix.lookup >= 0.0 && mix.update >= 0.0 && mix.range >= 0.0) ||
         std::abs(mix.lookup + mix.update + mix.range - 1.0) > 1e-9) {
@@ -90,6 +97,7 @@ void check_mix(OperationMix mix) {
 
 }  // namespace
 
+// 產生工作負載。所有內容由種子決定，先全部產生完畢，計時期間不必再抽取亂數。
 DynamicWorkload generate_workload(std::size_t size, std::uint64_t seed, OperationMix mix,
                                   std::size_t operation_count) {
     check_mix(mix);
@@ -119,6 +127,7 @@ DynamicWorkload generate_workload(std::size_t size, std::uint64_t seed, Operatio
     const auto width = static_cast<std::int64_t>(span);
     std::uniform_int_distribution<std::int64_t> range_start(kMin, kMax - width);
 
+    // 插入與刪除輪流進行，資料量因此維持不變。
     bool insert_next = true;
     const auto update = [&]() -> WorkloadOperation {
         insert_next = !insert_next;
@@ -127,16 +136,19 @@ DynamicWorkload generate_workload(std::size_t size, std::uint64_t seed, Operatio
             live.push_back(any(engine));
             return {Kind::Insert, live.back(), 0};
         }
+        // 隨機挑一個現有的鍵刪除：以最後一個鍵填補空位，O(1) 就能從 live 移除。
         const std::size_t index = pick();
         const std::int64_t key = live[index];
         live[index] = live.back();
         live.pop_back();
         return {Kind::Erase, key, 0};
     };
+    // 查詢：一半取自現有的鍵，一半為隨機值。
     const auto lookup = [&]() -> WorkloadOperation {
         return {Kind::Lookup, fraction(engine) < 0.5 ? live[pick()] : any(engine), 0};
     };
 
+    // 範圍查詢：隨機的起點，加上固定的寬度。
     const auto range = [&]() -> WorkloadOperation {
         const std::int64_t low = range_start(engine);
         return {Kind::Range, low, low + width};
@@ -157,6 +169,7 @@ DynamicWorkload generate_workload(std::size_t size, std::uint64_t seed, Operatio
             output.push_back(kind == 'R' ? range() : kind == 'U' ? update() : lookup());
         }
     };
+    // 暖機不含範圍查詢，因此將查詢與更新的比例重新換算為總和 1。
     fill(workload.warmup, mix.range < 1.0 ? mix.update / (1.0 - mix.range) : 0.0, 0.0);
     fill(workload.operations, mix.update, mix.range);
     return workload;
@@ -168,6 +181,7 @@ const std::vector<std::string>& dynamic_structures() {
     return names;
 }
 
+// 依名稱建立結構並量測。容量包含之後會插入的數量，計時期間不需要擴充記憶體池。
 DynamicResult measure_dynamic(const std::string& structure, const DynamicWorkload& workload,
                               std::size_t iterations) {
     const std::size_t capacity = workload.initial.size() + workload.insert_count;
@@ -196,6 +210,7 @@ const std::vector<std::string>& DynamicCostModel::candidates() {
     return names;
 }
 
+// 建構時檢查校準資料是否完整，並依資料量排序，供 estimate() 直接使用。
 DynamicCostModel::DynamicCostModel(std::vector<DynamicCostPoint> points)
     : points_(std::move(points)) {
     std::map<std::pair<std::string, std::string>, std::vector<std::size_t>> sizes;
@@ -224,6 +239,7 @@ DynamicCostModel::DynamicCostModel(std::vector<DynamicCostPoint> points)
               [](const DynamicCostPoint& a, const DynamicCostPoint& b) { return a.size < b.size; });
 }
 
+// 讀取與寫出校準檔，格式不符時立即停止。
 DynamicCostModel DynamicCostModel::load(const std::filesystem::path& path) {
     std::ifstream file(path);
     if (!file) {
@@ -269,6 +285,8 @@ void DynamicCostModel::save(const std::filesystem::path& path) const {
     }
 }
 
+// 混合工作的平均成本 = 各操作的比例 x 該操作的單價，再相加。
+// 單價以對數座標在相鄰兩個資料量之間內插；超出範圍時沿用最近一段的斜率。
 double DynamicCostModel::estimate(const std::string& structure, std::size_t size,
                                   OperationMix mix) const {
     check_mix(mix);
@@ -282,6 +300,7 @@ double DynamicCostModel::estimate(const std::string& structure, std::size_t size
         if (row.size() < 2) {
             throw std::invalid_argument("沒有校準資料：" + structure + "/" + operation);
         }
+        // 找出包圍 size 的兩個校準點；超出範圍時停在最外側的一對。
         std::size_t upper = 1;
         while (upper + 1 < row.size() && row[upper]->size < size) {
             ++upper;
@@ -297,6 +316,7 @@ double DynamicCostModel::estimate(const std::string& structure, std::size_t size
     return mix.lookup * cost("lookup") + mix.update * cost("update") + mix.range * cost("range");
 }
 
+// 比較三種結構的估計成本，取最低者。
 std::string DynamicCostModel::choose(std::size_t size, OperationMix mix) const {
     std::string best;
     double best_cost = 0.0;

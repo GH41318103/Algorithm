@@ -1,3 +1,9 @@
+// 命令列參數的解析。
+//
+// 運作原理
+//   參數以「名稱 數值」成對出現，例如 --sizes 20000,50000。
+//   parse_options 逐一讀出名稱與數值，交給 apply_option 寫入對應的設定；
+//   每種數值由專屬的 parse_ 函式轉換並檢查，不合理的內容一律丟出例外，不會帶著錯誤執行。
 #include "options.h"
 
 #include <algorithm>
@@ -7,6 +13,7 @@
 
 namespace {
 
+// 以指定的字元切開文字，略過空白的項目。
 std::vector<std::string> split(const std::string& text, char separator) {
     std::vector<std::string> parts;
     std::stringstream stream(text);
@@ -43,6 +50,7 @@ std::size_t parse_positive(const std::string& text) {
     return static_cast<std::size_t>(value);
 }
 
+// 資料量的上限來自記憶體池，它以 32 位元整數記錄槽位編號。
 std::size_t parse_size(const std::string& text) {
     const std::size_t size = parse_positive(text);
     if (size > std::numeric_limits<std::uint32_t>::max()) {
@@ -51,6 +59,7 @@ std::size_t parse_size(const std::string& text) {
     return size;
 }
 
+// 以下三個函式將每個選項轉成文字後比對，名稱因此只在 to_string() 定義一次。
 Distribution parse_distribution(const std::string& text) {
     for (Distribution d : {Distribution::Random, Distribution::NearlySorted,
                            Distribution::HighlyDuplicate}) {
@@ -86,6 +95,7 @@ DuplicateMode parse_duplicate_mode(const std::string& text) {
     throw std::invalid_argument("未知的重複模式：" + text);
 }
 
+// stream.eof() 確認文字全部讀完，因此 0.1x 之類的內容會被拒絕。
 double parse_ratio(const std::string& text) {
     std::istringstream stream(text);
     double value = 0.0;
@@ -95,6 +105,7 @@ double parse_ratio(const std::string& text) {
     return value;
 }
 
+// 名稱必須存在於登錄表，拼錯時立即提示，而不是悄悄略過。
 std::vector<std::string> parse_structures(const std::string& text) {
     const std::vector<std::string> names = split(text, ',');
     const std::vector<CaseInfo> known = make_all_cases({});
@@ -119,6 +130,7 @@ std::vector<T> unique_values(const std::vector<T>& values) {
     return result;
 }
 
+// 切開清單，以 parser 逐項轉換，再去除重複。
 template <typename Parser>
 auto parse_list(const std::string& text, Parser parser) {
     std::vector<decltype(parser(text))> values;
@@ -128,6 +140,7 @@ auto parse_list(const std::string& text, Parser parser) {
     return unique_values(values);
 }
 
+// 預設的測試範圍：2 萬到 10 萬筆，每 1 萬一級，共 9 級，搭配 5 個種子與 3 種分布。
 Options default_options() {
     Options options;
     for (std::size_t size = 20000; size <= 100000; size += 10000) {
@@ -139,6 +152,7 @@ Options default_options() {
     return options;
 }
 
+// 將一組「名稱 數值」寫入設定。
 void apply_option(Options& options, const std::string& name, const std::string& value) {
     RunnerConfig& runner = options.runner;
     if (name == "--sizes") {
@@ -177,6 +191,7 @@ void apply_option(Options& options, const std::string& name, const std::string& 
 
 }  // namespace
 
+// argv[0] 是程式名稱，因此由 1 開始。--no-pin 與 --energy 不需要數值，單獨處理。
 Options parse_options(int argc, const char* const* argv) {
     Options options = default_options();
     for (int i = 1; i < argc; ++i) {
@@ -200,6 +215,7 @@ Options parse_options(int argc, const char* const* argv) {
         try {
             apply_option(options, name, value);
         } catch (const std::invalid_argument& error) {
+            // 在錯誤訊息前加上參數名稱，使用者才知道是哪一個參數有問題。
             throw std::invalid_argument(name + "：" + error.what());
         }
     }

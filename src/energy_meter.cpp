@@ -1,7 +1,12 @@
+// 能量量測的實作。運作原理見 energy_meter.h。
 #include "energy_meter.h"
 
 #include <stdexcept>
 
+// 先求整段期間的平均功率，再乘以單次操作的時間：
+//   單次能量     = 平均功率 x 單次時間
+//   單次淨能量   = （平均功率 - 閒置功率）x 單次時間
+// 例：2 秒共 20 J，平均 10 W；操作本身占 1 秒、共 10 次，每次 0.1 秒，因此每次 1 J。
 EnergyResult energy_per_operation(double joules, double elapsed_seconds, double run_seconds,
                                   std::size_t repetitions, double idle_watts) {
     if (elapsed_seconds <= 0.0 || repetitions == 0) {
@@ -25,9 +30,11 @@ EnergyResult energy_per_operation(double joules, double elapsed_seconds, double 
 #include "platform.h"
 
 namespace {
+// 1 pWh = 1e-12 瓦時 = 1e-12 x 3600 焦耳 = 3.6e-9 焦耳。
 constexpr double kJoulesPerUnit = 3.6e-9;  // 計數器單位為皮瓦時（pWh）
 }
 
+// Windows 的型別藏在 Impl 中，標頭檔因此不需要引入 windows.h。
 struct EnergyMeter::Impl {
     PDH_HQUERY query = nullptr;
     PDH_HCOUNTER counter = nullptr;
@@ -54,6 +61,7 @@ EnergyMeter::EnergyMeter() : impl_(std::make_unique<Impl>()) {
 
 EnergyMeter::~EnergyMeter() = default;
 
+// 讀取累計值並換算為焦耳。
 double EnergyMeter::package_joules() {
     PDH_RAW_COUNTER raw{};
     if (PdhCollectQueryData(impl_->query) != ERROR_SUCCESS ||
@@ -64,6 +72,7 @@ double EnergyMeter::package_joules() {
     return static_cast<double>(raw.FirstValue) * kJoulesPerUnit;
 }
 
+// 休眠期間 CPU 沒有執行測試，消耗的能量除以時間就是閒置功率。
 double EnergyMeter::measure_idle_watts(double seconds) {
     const double start_joules = package_joules();
     const double start_ms = now_ms();

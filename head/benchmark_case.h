@@ -12,6 +12,15 @@
 #include "quick_sort.h"
 
 // 測試執行器與各演算法之間的共同介面。
+//
+// 運作原理
+//   執行器只認得這個介面，不需要知道測的是哪一種演算法。每次計時的流程為：
+//
+//     before_run()   準備，例如還原未排序的資料（不計時）
+//     run()          執行演算法（計時）
+//     result()       取得結果，與同類別的其他演算法比對（不計時）
+//
+//   計時與正確性檢查因此只寫一次，所有演算法的測試條件也必定相同。
 class BenchmarkCase {
 public:
     virtual ~BenchmarkCase() = default;
@@ -39,11 +48,13 @@ public:
     virtual std::size_t memory_bytes() const = 0;
 };
 
+// 由命令列指定、會影響演算法行為的設定。
 struct CaseConfig {
     NodeLayout node_layout = NodeLayout::Sequential;
     PivotStrategy pivot = PivotStrategy::First;
 };
 
+// 登錄表的一筆資料：演算法的名稱，以及如何建立它的測試。
 struct CaseInfo {
     std::string category;   // Linear / Search / Sort
     std::string structure;  // Array、LinkedList...

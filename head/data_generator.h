@@ -5,6 +5,18 @@
 #include <string>
 #include <vector>
 
+// 產生評測用的輸入資料與查詢鍵。
+//
+// 三種分布各自檢驗演算法的不同面向：
+//   Random           完全隨機的 64 位元整數，代表一般情況
+//   NearlySorted     先排序，再交換少數元素；檢驗排序法對既有順序的反應
+//   HighlyDuplicate  只有 0 到 100 共 101 種值；檢驗大量重複鍵的處理方式
+//
+// 以種子初始化亂數產生器，相同的種子必定得到相同的資料，因此結果可以重現；
+// 使用多個種子再取平均，則可避免結論只適用於某一組資料。
+//
+// 高重複資料的出現機率：Uniform 為每種值相同；
+// Zipf 為排名第 k 的值與 1/k 成正比，少數值占大多數，較接近真實世界的熱門程度。
 enum class Distribution { Random, NearlySorted, HighlyDuplicate };
 enum class DuplicateMode { Uniform, Zipf };
 

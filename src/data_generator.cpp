@@ -1,3 +1,4 @@
+// 資料產生器的實作。三種分布的用途見 data_generator.h。
 #include "data_generator.h"
 
 #include <algorithm>
@@ -13,6 +14,7 @@ using Engine = std::mt19937_64;
 constexpr std::int64_t kDuplicateMax = 100;  // 高重複資料的數值範圍為 [0, 100]
 constexpr double kZipfExponent = 1.0;
 
+// 在 64 位元整數的完整範圍內均勻取值，實務上不會出現重複。
 std::int64_t random_int64(Engine& engine) {
     std::uniform_int_distribution<std::int64_t> any(std::numeric_limits<std::int64_t>::min(),
                                                     std::numeric_limits<std::int64_t>::max());
@@ -27,6 +29,7 @@ std::vector<std::int64_t> make_random(std::size_t size, Engine& engine) {
     return values;
 }
 
+// 先產生隨機資料並排序，再隨機挑選位置交換，破壞少量順序。
 std::vector<std::int64_t> make_nearly_sorted(std::size_t size, double perturbation,
                                              Engine& engine) {
     std::vector<std::int64_t> values = make_random(size, engine);
@@ -54,6 +57,7 @@ std::vector<std::int64_t> make_duplicates(std::size_t size, DuplicateMode mode, 
         return values;
     }
 
+    // Zipf 分布：排名第 k 的值權重為 1/k，再由 discrete_distribution 依權重抽樣。
     std::vector<double> weights;
     for (std::int64_t rank = 1; rank <= kDuplicateMax + 1; ++rank) {
         weights.push_back(1.0 / std::pow(static_cast<double>(rank), kZipfExponent));
@@ -65,6 +69,8 @@ std::vector<std::int64_t> make_duplicates(std::size_t size, DuplicateMode mode, 
     return values;
 }
 
+// 產生查詢鍵：一半取自現有資料（必定命中），一半為資料中沒有的值（必定落空）。
+// 兩者的成本不同，例如線性搜尋落空時必須看完全部資料，因此固定比例才能公平比較。
 std::vector<std::int64_t> make_queries(const std::vector<std::int64_t>& values,
                                        const std::vector<std::int64_t>& sorted, std::size_t count,
                                        Engine& engine) {
@@ -76,6 +82,7 @@ std::vector<std::int64_t> make_queries(const std::vector<std::int64_t>& values,
             queries.push_back(values[position(engine)]);
             continue;
         }
+        // 隨機取值後以二分搜尋確認不存在，存在就重新抽取。
         std::int64_t missing = random_int64(engine);
         while (std::binary_search(sorted.begin(), sorted.end(), missing)) {
             missing = random_int64(engine);
@@ -98,6 +105,7 @@ const char* to_string(Distribution distribution) {
     return "unknown";
 }
 
+// 資料、線性查詢與索引查詢依序取自同一個亂數產生器，因此由種子完全決定。
 Dataset generate_dataset(Distribution distribution, std::size_t size, std::uint64_t seed,
                          std::size_t linear_query_count, std::size_t index_query_count,
                          const GeneratorConfig& config) {
@@ -119,6 +127,7 @@ Dataset generate_dataset(Distribution distribution, std::size_t size, std::uint6
             break;
     }
 
+    // 排序後的副本只用來確認查詢鍵是否存在，不會交給受測的演算法。
     std::vector<std::int64_t> sorted = dataset.values;
     std::sort(sorted.begin(), sorted.end());
     dataset.linear_queries = make_queries(dataset.values, sorted, linear_query_count, engine);

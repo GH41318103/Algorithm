@@ -1,4 +1,9 @@
-// 動態工作負載的評測、校準與自動選擇驗證。
+// 動態工作負載的評測、校準與自動選擇驗證。工作負載的內容見 dynamic_workload.h。
+//
+// 運作原理
+//   run        以三種操作比例、四種資料量，比較自製結構與標準函式庫。
+//   calibrate  分別量測「只查詢」「只更新」「只範圍查詢」的單價，存成成本表。
+//   evaluate   以校準時沒用過的資料量與比例，檢查由單價推算的選擇是否正確。
 #include <algorithm>
 #include <exception>
 #include <filesystem>
@@ -27,11 +32,13 @@ const char* const kHelp = R"(用法：dynamic_benchmark <命令> [選項]
                        evaluate 預設 dowlond/dynamic_evaluation.csv
 )";
 
+// 有名稱的操作比例，名稱會寫入 CSV。
 struct NamedMix {
     std::string name;
     OperationMix mix;
 };
 
+// 命令列的設定。
 struct Settings {
     bool quick = false;
     std::filesystem::path calibration = "dowlond/dynamic_calibration.csv";
@@ -76,6 +83,7 @@ std::map<std::string, double> measure_all(const std::vector<std::string>& struct
     return costs;
 }
 
+// 評測：每種組合使用 5 個種子，每種結構執行完全相同的操作。
 void run(const Settings& settings) {
     const std::vector<NamedMix> mixes = {{"lookup_heavy", {0.9, 0.1, 0.0}},
                                          {"update_heavy", {0.5, 0.5, 0.0}},
@@ -103,6 +111,7 @@ void run(const Settings& settings) {
     close_output(file, settings.output);
 }
 
+// 校準：每次只執行一種操作，得到單純的單價，取三個種子的平均。
 void calibrate(const Settings& settings) {
     struct Pure {
         std::string operation;
@@ -140,6 +149,7 @@ void calibrate(const Settings& settings) {
     std::cout << "已輸出 " << settings.calibration.string() << '\n';
 }
 
+// 驗證：由模型選擇，再實際量測所有候選者，比較所選者與最快者的差距。
 void evaluate(const Settings& settings) {
     const DynamicCostModel model = DynamicCostModel::load(settings.calibration);
     const std::vector<OperationMix> mixes = {
@@ -168,6 +178,7 @@ void evaluate(const Settings& settings) {
                 const DynamicWorkload workload = generate_workload(size, seed, mix, 5000);
                 const std::map<std::string, double> costs =
                     measure_all(DynamicCostModel::candidates(), workload, 5);
+                // costs 為「結構 -> 成本」的對照表，取成本最低的一項。
                 const auto best = std::min_element(
                     costs.begin(), costs.end(),
                     [](const auto& a, const auto& b) { return a.second < b.second; });
@@ -200,6 +211,7 @@ void evaluate(const Settings& settings) {
 
 }  // namespace
 
+// 解析命令與選項，執行對應的工作。
 int main(int argc, char* argv[]) {
     enable_utf8_console();
     try {

@@ -4,6 +4,10 @@
 # 結果輸出到 dowlond\vtune\cache_<演算法>_<資料量>.tsv；
 # 二分搜尋與兩種改良版另以 Microarchitecture Exploration 分析，輸出 uarch_<演算法>_<資料量>.tsv。
 # 指定 -Sizes 時請在 PowerShell 內直接執行腳本，因為 powershell -File 不會解析陣列。
+# 運作原理
+#   1. 對每種演算法與資料量，以 VTune 執行一次 benchmark，收集 CPU 的硬體計數器。
+#   2. 全部收集完畢後，再產生以操作區段分組的報表。
+#   執行檔需以 BENCHMARK_WITH_VTUNE_ITT 建置，報表才能依操作分開顯示。
 param(
     # hotspots 不需要管理員權限，但沒有記憶體指標，只用來檢查流程
     [ValidateSet('memory-access', 'hotspots')][string]$Analysis = 'memory-access',
@@ -12,11 +16,13 @@ param(
     [string]$OutputDir
 )
 
+# 執行檔、暫存目錄與輸出目錄的位置。
 $root = Split-Path $PSScriptRoot
 $benchmark = Join-Path $root 'build-vtune\benchmark.exe'
 $work = Join-Path $env:TEMP 'algorithm_vtune'
 if (-not $OutputDir) { $OutputDir = Join-Path $root 'dowlond\vtune' }
 
+# 讀取硬體計數器需要管理員權限，先行檢查，避免執行到一半才失敗。
 $identity = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 $isAdmin = $identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if ($Analysis -eq 'memory-access' -and -not $isAdmin) {
@@ -51,6 +57,7 @@ if ($Analysis -eq 'memory-access') {
     }
 }
 
+# 第一階段：逐一收集。
 New-Item -ItemType Directory -Force $OutputDir, $work | Out-Null
 $runs = @()
 foreach ($job in $jobs) {
@@ -82,6 +89,7 @@ foreach ($job in $jobs) {
 Write-Host '整理結果中...'
 $failed = $false
 for ($i = 0; $i -lt $runs.Count; $i += 4) {
+    # 第二階段：每次同時產生最多 4 份報表，全部完成後再處理下一批。
     $batch = foreach ($name in $runs[$i..([Math]::Min($i + 3, $runs.Count - 1))]) {
         $arguments = "-report hotspots -r `"$(Join-Path $work $name)`" -group-by task -format csv"
         $process = Start-Process $vtune $arguments -PassThru -WindowStyle Hidden `

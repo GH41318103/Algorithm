@@ -1,4 +1,10 @@
-// 自動選擇演算法的校準與驗證程式。
+// 自動選擇演算法的校準與驗證程式。選擇的原理見 algorithm_selector.h。
+//
+// 運作原理
+//   calibrate  量測各演算法在多種資料量與錯位比例下的時間，存成成本表。
+//   evaluate   產生校準時沒用過的資料，先讓模型選擇，再實際執行所有候選者，
+//              檢查選到的是否真的最快。驗證資料與校準資料分開，才能確認模型
+//              不是只記住看過的答案。
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -18,6 +24,7 @@
 
 namespace {
 
+// 參與選擇的候選者，以及驗證時採用的查詢次數。
 const std::vector<std::string> kSorts = {"QuickSort", "MergeSort"};
 const std::vector<std::string> kIndexes = {"HashTable", "RedBlackTree", "BinarySearch"};
 const std::vector<std::size_t> kQueryCounts = {1000, 30000, 300000, 1000000};
@@ -34,6 +41,7 @@ const char* const kHelp = R"(用法：auto_select <命令> [選項]
                        加上 --energy 則為 dowlond/selector_evaluation_energy.csv）
 )";
 
+// 校準與能量驗證共用的設定。時間以多次量測的截尾中位數為準，次數較少以縮短總時間。
 RunnerConfig base_config() {
     RunnerConfig config;
     config.structures = kSorts;
@@ -47,6 +55,7 @@ RunnerConfig base_config() {
 
 // ---- 校準 ----
 
+// 校準：量測七種資料型態 x 五種資料量，每格取兩個種子的平均。
 void calibrate(const std::filesystem::path& path, bool energy) {
     struct Pattern {
         Distribution distribution;
@@ -81,6 +90,7 @@ void calibrate(const std::filesystem::path& path, bool energy) {
         config.distributions = {pattern.distribution};
         config.generator.perturbation = pattern.disorder;
         for (const SummaryRecord& s : summarize(TestRunner(config).run())) {
+            // 搜尋量到的是 10 萬次的總時間，除以次數得到單次成本；其他操作不必換算。
             const double per = s.operation == "search" ? kCalibrationQueries : 1.0;
             const auto power = watts.find({s.structure, s.operation});
             points.push_back({s.structure, s.operation,
@@ -107,14 +117,17 @@ struct Outcome {
     double overhead;  // 抽樣與估計本身的成本
     std::map<std::string, double> costs;
 
+    // 所有候選者中最低的成本，作為比較的基準。
     double best() const {
         return std::min_element(costs.begin(), costs.end(), [](const auto& a, const auto& b) {
                    return a.second < b.second;
                })->second;
     }
+    // 自動選擇的實際成本 = 所選演算法的成本 + 觀察與選擇花費的時間。
     double automatic() const { return costs.at(chosen) + overhead; }
 };
 
+// 輸出每個工作的選擇與各候選者的成本；不適用的欄位留空。
 void write_outcomes(const std::filesystem::path& path, const std::vector<Outcome>& outcomes,
                     const std::string& unit) {
     if (path.has_parent_path()) {
@@ -151,6 +164,8 @@ void write_outcomes(const std::filesystem::path& path, const std::vector<Outcome
     std::cout << "已輸出 " << path.string() << '\n';
 }
 
+// 統計選中最佳者的次數，以及各策略相對最佳解的倍率。
+// 倍率取幾何平均，才不會被少數極大的數值主導。
 void print_report(const std::vector<Outcome>& outcomes) {
     for (const std::string task : {"sort", "index"}) {
         std::size_t count = 0;
@@ -183,6 +198,7 @@ void print_report(const std::vector<Outcome>& outcomes) {
     }
 }
 
+// 量測三次取截尾中位數，也就是中間的那一次。
 double measure(BenchmarkCase& test, const std::string& operation) {
     std::vector<double> samples;
     for (int i = 0; i < 3; ++i) {
@@ -219,6 +235,7 @@ Dataset make_pattern(const std::string& pattern, std::size_t size, std::uint64_t
     if (pattern == "reversed") {
         std::reverse(d.values.begin(), d.values.end());
     } else if (pattern == "mountain") {
+        // 前半遞增、後半遞減的山形資料。
         std::reverse(d.values.begin() + static_cast<std::ptrdiff_t>(size / 2), d.values.end());
     } else if (pattern != "sorted") {
         throw std::logic_error("未知的資料型態：" + pattern);
@@ -226,6 +243,7 @@ Dataset make_pattern(const std::string& pattern, std::size_t size, std::uint64_t
     return d;
 }
 
+// 以時間驗證：先由模型選擇，再實際量測所有候選者。
 std::vector<Outcome> evaluate_time(const CostModel& model) {
     const std::vector<std::string> common = {"random",   "moved_0.5", "moved_5",
                                              "moved_15", "duplicate", "zipf"};
@@ -246,7 +264,9 @@ std::vector<Outcome> evaluate_time(const CostModel& model) {
                 const std::vector<std::int64_t> queries = dataset.index_queries;
 
                 std::vector<Outcome> group;
+                // group[0] 為排序，之後依序為各種查詢次數的索引工作。
                 const auto select = [&](const std::string& task, std::size_t count) {
+                    // 觀察與選擇的時間也要計入，否則會高估自動選擇的效益。
                     const double start = now_ms();
                     const DataProfile profile = profile_data(dataset.values.data(), size);
                     const Choice choice =
@@ -271,6 +291,7 @@ std::vector<Outcome> evaluate_time(const CostModel& model) {
                         test->result();  // 排序錯誤時丟出例外
                         continue;
                     }
+                    // 索引工作的成本 = 建立時間 + 指定次數的查詢時間。
                     const double build = measure(*test, "build");
                     for (std::size_t i = 0; i < kQueryCounts.size(); ++i) {
                         dataset.index_queries.assign(
@@ -305,6 +326,7 @@ std::vector<Outcome> evaluate_energy(const CostModel& model) {
     }
 
     std::vector<Outcome> outcomes;
+    // 能量已全部量測完畢，這裡只重新產生相同的資料，讓模型做選擇。
     for (const auto& [key, energy] : measured) {
         const auto& [size, distribution, seed] = key;
         const Dataset dataset = generate_dataset(distribution, size, seed, 1, 1, config.generator);
@@ -332,6 +354,7 @@ std::vector<Outcome> evaluate_energy(const CostModel& model) {
 
 }  // namespace
 
+// 解析命令與選項，執行校準或驗證。
 int main(int argc, char* argv[]) {
     enable_utf8_console();
     try {

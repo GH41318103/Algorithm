@@ -1,3 +1,4 @@
+// 作業系統相關功能的實作。Windows 與其他平台各有一份，編譯時擇一使用。
 #include "platform.h"
 
 #ifdef _WIN32
@@ -25,6 +26,7 @@ int efficiency_class(const PROCESSOR_RELATIONSHIP& processor) {
 
 void enable_utf8_console() { SetConsoleOutputCP(CP_UTF8); }
 
+// 計數器的數值除以頻率即為時間。頻率在開機後固定不變，因此只查詢一次。
 double now_ms() {
     static const double ticks_per_ms = [] {
         LARGE_INTEGER frequency;
@@ -36,7 +38,9 @@ double now_ms() {
     return static_cast<double>(counter.QuadPart) / ticks_per_ms;
 }
 
+// 步驟：列出所有核心，找出效能等級最高的一顆，再將執行緒綁定在它上面。
 std::string pin_to_performance_core() {
+    // 第一次呼叫只取得所需的空間大小，第二次才真正讀取內容。
     DWORD bytes = 0;
     GetLogicalProcessorInformationEx(RelationProcessorCore, nullptr, &bytes);
     std::vector<std::byte> buffer(bytes);
@@ -48,6 +52,7 @@ std::string pin_to_performance_core() {
     // EfficiencyClass 越大代表效能越高；同級時取最後一顆，避開常處理中斷的核心 0。
     int best_class = -1;
     GROUP_AFFINITY best{};
+    // 每筆資料的長度不同，因此依各筆的 Size 前進到下一筆。
     for (DWORD offset = 0; offset < bytes;) {
         auto* item =
             reinterpret_cast<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX*>(buffer.data() + offset);
@@ -64,6 +69,7 @@ std::string pin_to_performance_core() {
     }
     SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
 
+    // Mask 只剩一個位元為 1，右移幾次後等於 1，就是第幾個邏輯處理器。
     int cpu = 0;
     while ((best.Mask >> cpu) != 1) {
         ++cpu;

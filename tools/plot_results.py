@@ -3,6 +3,10 @@
 用法：python tools/plot_results.py [summary.csv ...] [--output-dir 目錄]
 給定多個 CSV 時會合併繪製，例如將不同資料量的結果接成一條曲線。
 """
+# 運作原理：
+#   1. main() 讀取一個或多個 CSV，每列是一種「演算法 x 操作 x 分布 x 資料量」的平均結果。
+#   2. 各 plot_ 函式依分布與操作分組，挑出所需的欄位畫成圖表。
+#   3. 時間的差距可達數百倍，因此縱軸採用對數，快與慢的曲線才能同時看清楚。
 import argparse
 import csv
 from collections import defaultdict
@@ -10,6 +14,7 @@ from pathlib import Path
 
 import matplotlib
 
+# 只輸出圖檔，不開啟視窗。
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -17,13 +22,16 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
+# 依序嘗試可顯示中文的字型；並以一般減號取代字型中可能缺少的特殊負號。
 plt.rcParams["font.sans-serif"] = ["Microsoft JhengHei", "Noto Sans CJK TC", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
+# 所有圖表共用的顏色：背景、文字、次要文字、格線。
 SURFACE, INK, MUTED, GRID = "#ffffff", "#191919", "#666666", "#e4e4e4"
 PALETTE = ["#257de0", "#f47230", "#00b894"]
 MARKERS = ["o", "s", "^"]
 
+# CSV 中的英文名稱對應到圖表上的中文，字典的順序就是繪製的順序。
 DISTRIBUTIONS = {
     "random": "隨機分佈",
     "nearly_sorted": "近乎已排序",
@@ -47,12 +55,14 @@ NAMES = {
 OPERATIONS = {"build": "建立", "traverse": "走訪", "search": "搜尋", "sort": "排序"}
 
 
+# 座標軸刻度的簡寫，例如 20000 -> 20K、5000000 -> 5M。
 def compact(value, _=None):
     if value >= 1_000_000:
         return f"{value / 1_000_000:g}M"
     return f"{value / 1000:g}K" if value >= 1000 else f"{value:g}"
 
 
+# 統一座標軸的外觀，只保留左側與下方的框線。
 def style(axis):
     axis.set_facecolor(SURFACE)
     axis.spines[["top", "right"]].set_visible(False)
@@ -61,7 +71,9 @@ def style(axis):
     axis.set_axisbelow(True)
 
 
+# 執行時間折線圖：每列為一種操作，每欄為一種資料分布，每條線為一種演算法。
 def plot_time(category, rows, output_dir):
+    # 將資料整理成「(操作, 分布, 演算法) -> [(資料量, 時間), ...]」。
     title, order = CATEGORIES[category]
     series = defaultdict(list)
     variants = {}
@@ -109,6 +121,7 @@ def plot_time(category, rows, output_dir):
     save(figure, output_dir / f"time_{category.lower()}.png")
 
 
+# 記憶體橫條圖：取最大的資料量，以總量除以元素數，得到每個元素佔用的位元組。
 def plot_memory(rows, output_dir):
     largest = max(int(row["size"]) for row in rows)
     values = {(row["distribution"], row["structure"]):
@@ -135,6 +148,7 @@ def plot_memory(rows, output_dir):
     save(figure, output_dir / "memory.png")
 
 
+# 線性搜尋與索引查詢的次數不同，因此以不同名稱標示，避免誤以為可以比較。
 def energy_label(operation, structure):
     if operation != "search":
         return OPERATIONS[operation]
@@ -214,6 +228,7 @@ def plot_energy_surface(rows, output_dir):
         print("略過 energy_3d.png：需要至少 2 種操作與 2 種分布，且每個組合都有能量資料")
         return
 
+    # 曲面以對數高度繪製；先沿操作、再沿分布做線性內插，讓表面較為平滑。
     heights = np.log10([[values[d, o, s] for o, s in items] for d in distributions])
     fine_x = np.linspace(0, len(items) - 1, (len(items) - 1) * 4 + 1)
     fine_y = np.linspace(0, len(distributions) - 1, (len(distributions) - 1) * 10 + 1)
@@ -291,6 +306,7 @@ def plot_growth_curves_3d(rows, output_dir):
         figure = plt.figure(figsize=(10.5, 10.5), facecolor=background)
         axis = figure.add_axes((-0.065, 0.025, 1.03, 0.95), projection="3d", computed_zorder=False)
         axis.set_facecolor(background)
+        # 每條曲線由半透明的面積與折線組成。遠的先畫，近的後畫，遮擋關係才正確。
         for position, item in reversed(list(enumerate(items))):  # 由後往前畫
             points = values[(distribution, *item)]
             heights = np.log10([points[size] for size in sizes])
@@ -342,12 +358,14 @@ def plot_growth_curves_3d(rows, output_dir):
         print(f"已輸出 {path}")
 
 
+# 儲存並關閉圖表；不關閉的話，圖表會一直留在記憶體中。
 def save(figure, path):
     figure.savefig(path, dpi=150, facecolor=SURFACE)
     plt.close(figure)
     print(f"已輸出 {path}")
 
 
+# 解析參數、合併 CSV、依序繪製所有圖表。缺少能量等資料時，對應的圖會自動略過。
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("summary", nargs="*", type=Path,
@@ -357,6 +375,7 @@ def main():
 
     rows = []
     seen = set()
+    # 同一種組合只能出現一次，否則同一個資料量會有兩個點。
     for path in args.summary:
         with path.open(encoding="utf-8", newline="") as file:
             for row in csv.DictReader(file):

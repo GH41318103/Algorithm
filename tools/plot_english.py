@@ -4,6 +4,9 @@
 沿用其他繪圖腳本，只在文字寫入圖表時換成英文，輸出到 dowlond/en/。
 有未翻譯的文字時會中止；修改圖表文字後，請在 TEXT 補上對應的英文。
 """
+# 運作原理：
+#   不另外維護一套英文的繪圖程式，而是攔截 matplotlib 設定文字的函式，
+#   在文字寫入圖表的那一刻換成英文。圖表的內容與排版因此與中文版完全相同。
 import csv
 import re
 import sys
@@ -45,9 +48,11 @@ TEXT = {
     # 標點
     "（": " (", "）": ")", "：": ": ", "，": ", ", "。": ".",
 }
+# 較長的詞排在前面，才會先比對到「分塊鏈結串列」，而不是其中的「鏈結串列」。
 PATTERN = re.compile("|".join(map(re.escape, sorted(TEXT, key=len, reverse=True))))
 
 
+# 翻譯一段文字；換完後若還有中文，代表 TEXT 有遺漏，立即停止。
 def translate(text):
     result = PATTERN.sub(lambda match: TEXT[match[0]], text)
     if re.search("[\u3000-\u9fff\uff00-\uffef]", result):
@@ -58,12 +63,14 @@ def translate(text):
     return result[0].upper() + result[1:]
 
 
+# 以自訂函式取代 Text.set_text，之後所有圖表文字都會先經過 translate()。
 def use_english():
     original = matplotlib.text.Text.set_text
     matplotlib.text.Text.set_text = lambda self, text: original(
         self, translate(text) if isinstance(text, str) else text)
 
 
+# 讀取並合併多個 CSV。
 def rows(*names):
     result = []
     for name in names:
@@ -72,6 +79,7 @@ def rows(*names):
     return result
 
 
+# 取得輸出目錄，不存在時建立。
 def folder(name="."):
     path = OUTPUT / name
     path.mkdir(parents=True, exist_ok=True)
@@ -83,6 +91,7 @@ def plot_times(data, output):
         plot_results.plot_time(category, [r for r in data if r["category"] == category], output)
 
 
+# 依序呼叫其他繪圖腳本，只改變輸出位置。
 def main():
     use_english()
     plot_times(rows("benchmark_results_summary.csv"), folder())
@@ -92,6 +101,7 @@ def main():
     plot_results.plot_energy(energy, folder("energy_charts"))
     plot_results.plot_energy_surface(energy, folder("energy_charts"))
 
+    # 這兩支腳本的輸出位置寫死在程式中，因此分別以替換函式與命令列參數改變。
     plot_improvements.save = lambda figure, name: plot_results.save(figure, OUTPUT / name)
     plot_improvements.plot_searches()
     plot_improvements.plot_dynamic()

@@ -1,3 +1,7 @@
+// 各演算法的測試包裝與登錄表。
+//
+// LinearCase、IndexCase、BinarySearchCase 與 SortCase 對應四種測試方式，
+// 以樣板套用到介面相同的結構，因此新增一種結構時通常不必另寫測試。
 #include "benchmark_case.h"
 
 #include <algorithm>
@@ -17,6 +21,7 @@
 
 namespace {
 
+// 執行所有查詢並計算命中次數。命中數既是可比對的結果，也避免編譯器省略查詢。
 template <typename Container>
 std::uint64_t count_hits(const Container& container, const std::vector<std::int64_t>& queries) {
     std::uint64_t hits = 0;
@@ -38,6 +43,7 @@ public:
         return {"build", "traverse", "search"};
     }
 
+    // 建立之前先清空，每次都從空的結構開始。
     void before_run(const std::string& operation) override {
         if (operation == "build") {
             list_.clear();
@@ -76,6 +82,7 @@ public:
 
     std::vector<std::string> operations() const override { return {"build", "search"}; }
 
+    // 與線性結構相同，每次建立都從空的結構開始。
     void before_run(const std::string& operation) override {
         if (operation == "build") {
             index_.clear();
@@ -110,6 +117,7 @@ public:
         : dataset_(dataset), array_(dataset.values.size()) {}
 
     std::vector<std::string> operations() const override { return {"build", "search"}; }
+    // build() 會覆寫整個陣列，因此不需要事先清空。
     void before_run(const std::string&) override {}
 
     void run(const std::string& operation) override {
@@ -146,12 +154,14 @@ public:
 
     std::vector<std::string> operations() const override { return {"sort"}; }
 
+    // 排序會改變資料，不還原的話，第二次就會變成排序已經排好的資料。
     void before_run(const std::string&) override {
         std::copy(dataset_.values.begin(), dataset_.values.end(), data_.begin());
     }
 
     void run(const std::string&) override { sorter_(data_, buffer_); }
 
+    // 確認輸出為升序，再計算摘要。只檢查升序並不足夠，因為遺失或重複的元素也可能是升序。
     std::uint64_t result() const override {
         if (!std::is_sorted(data_.begin(), data_.end())) {
             throw std::runtime_error("排序結果錯誤：輸出不是升序");
@@ -178,6 +188,7 @@ private:
 
 }  // namespace
 
+// 登錄表：每一筆為類別、名稱、設定說明，以及建立測試的函式。
 std::vector<CaseInfo> make_all_cases(const CaseConfig& config) {
     const NodeLayout layout = config.node_layout;
     const PivotStrategy pivot = config.pivot;

@@ -1,4 +1,12 @@
 // 以標準函式庫為對照，驗證 8 種演算法與測試框架。不依賴外部測試套件。
+//
+// 運作原理
+//   對相同的輸入，分別以自製實作與標準函式庫（std::sort、std::map 等）計算，結果必須相同。
+//   標準函式庫經過長期驗證，因此可作為標準答案。
+//   輸入涵蓋空的資料、單一元素、極大與極小值、全部相同、升序與降序等容易出錯的情況。
+//
+//   CHECK 失敗時印出檔名、行號與條件，但會繼續執行，因此一次就能看到所有問題。
+//   任何一項失敗時，程式回傳非 0，ctest 就會判定為失敗。
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -36,6 +44,7 @@
 
 namespace {
 
+// 失敗的檢查項目總數。
 int failures = 0;
 
 #define CHECK(condition)                                                          \
@@ -86,6 +95,7 @@ bool rejected(const std::function<void()>& action) {
     return false;
 }
 
+// 檢查線性結構的大小、總和與搜尋結果，三種結構共用。
 template <typename List>
 void check_list(List& list, const Values& input) {
     // 執行兩輪以確認 clear() 後可重複使用
@@ -106,12 +116,14 @@ void check_list(List& list, const Values& input) {
             CHECK(list.contains(input[input.size() / 2]));
             CHECK(list.contains(input.back()));
         }
+        // 一個幾乎必定不存在的值，用來檢查搜尋落空的情況。
         const std::int64_t absent = 123456789;
         CHECK(list.contains(absent) ==
               (std::find(input.begin(), input.end(), absent) != input.end()));
     }
 }
 
+// 檢查雜湊表與樹狀結構：每個鍵的出現次數必須與 std::map 統計的相同。
 template <typename Index>
 void check_index(Index& index, const Values& input) {
     for (int round = 0; round < 2; ++round) {
@@ -134,6 +146,7 @@ void check_index(Index& index, const Values& input) {
     }
 }
 
+// 三種線性結構 x 兩種節點配置 x 所有輸入。
 void test_linear_structures() {
     for (const Values& input : make_inputs()) {
         ArrayList array(input.size());
@@ -147,6 +160,7 @@ void test_linear_structures() {
     }
 }
 
+// 檢查查詢用的陣列：每個現有的鍵、它的相鄰鍵，以及整數的最小與最大值。
 template <typename Array>
 void check_search_array(const Values& input) {
     Array array(input.size());
@@ -171,6 +185,7 @@ void check_search_array(const Values& input) {
     }
 }
 
+// 所有搜尋結構，包含改良版與標準函式庫對照組。
 void test_search_structures() {
     // 每一種長度都測，涵蓋 Eytzinger 樹最底層未填滿的所有情況。
     for (std::int64_t size = 0; size <= 130; ++size) {
@@ -220,6 +235,7 @@ void test_search_structures() {
         CHECK(array.contains(987654321) == (expected.count(987654321) != 0));
     }
 
+    // 重複的鍵應回傳第一個的位置；比所有元素都大時回傳資料長度。
     const Values sorted = {1, 3, 3, 5};
     CHECK(binary_search_lower_bound(sorted.data(), sorted.size(), 0) == 0);
     CHECK(binary_search_lower_bound(sorted.data(), sorted.size(), 3) == 1);
@@ -227,6 +243,7 @@ void test_search_structures() {
     CHECK(binary_search_lower_bound(sorted.data(), sorted.size(), 6) == 4);
 }
 
+// 三種 pivot 策略的快速排序與合併排序，輸出必須與 std::sort 完全相同。
 void test_sorting() {
     for (const Values& input : make_inputs()) {
         Values expected = input;
@@ -244,6 +261,7 @@ void test_sorting() {
     }
 }
 
+// 每個槽位只能交出一次、起點對齊 64 bytes、用盡時丟出例外、重設後可再使用。
 void test_memory_pool() {
     for (NodeLayout layout : {NodeLayout::Sequential, NodeLayout::Scattered}) {
         MemoryPool pool(64, 100, layout);
@@ -267,6 +285,7 @@ void test_memory_pool() {
     }
 }
 
+// 相同種子得到相同資料、不同種子得到不同資料、命中恰為一半，且分布符合設定。
 void test_data_generator() {
     constexpr std::size_t kSize = 50000;
     for (Distribution distribution : kDistributions) {
@@ -298,6 +317,7 @@ void test_data_generator() {
         }
     }
 
+    // Zipf 分布中，排名第 1 的值應遠多於排名第 11 的值（理論上為 11 倍）。
     GeneratorConfig zipf;
     zipf.duplicate_mode = DuplicateMode::Zipf;
     const Values values =
@@ -306,6 +326,7 @@ void test_data_generator() {
           5 * std::count(values.begin(), values.end(), 10));
 }
 
+// 統計函式以手算的結果驗證，並以小資料量實際執行一次完整流程。
 void test_runner_and_statistics() {
     CHECK(trimmed_median({5.0}) == 5.0);
     CHECK(trimmed_median({1.0, 3.0}) == 2.0);
@@ -335,6 +356,7 @@ void test_runner_and_statistics() {
     CHECK(std::abs(energy.package_joules - 1.0) < 1e-12);
     CHECK(std::abs(energy.net_joules - 0.6) < 1e-12);
 
+    // 兩個種子的彙整：平均、最小與最大值。
     std::vector<BenchmarkRecord> pair = {records[0], records[0]};
     pair[0].median_ms = 1.0;
     pair[1].median_ms = 3.0;
@@ -348,6 +370,7 @@ void test_runner_and_statistics() {
           s.max_package_joules == 6.0);
 }
 
+// 正確的參數應寫入設定；不合理的參數一律要被拒絕。
 void test_options() {
     const auto parse = [](std::vector<const char*> args) {
         args.insert(args.begin(), "benchmark");
@@ -402,6 +425,7 @@ std::vector<CalibrationPoint> make_calibration(double hash_watts) {
     return points;
 }
 
+// 自動選擇：特徵估計、成本內插、選擇結果、校準檔讀寫與錯誤處理。
 void test_selector() {
     constexpr std::size_t kSize = 200000;
     // 估計的錯位比例應接近產生資料時的設定
@@ -421,6 +445,7 @@ void test_selector() {
     CHECK(shuffled.disorder > 0.6 && !shuffled.few_distinct());
     Values ordered = random;
     std::sort(ordered.begin(), ordered.end());
+    // 山形與完全反向的資料雖然不是升序，但相鄰元素仍有規律，錯位比例應接近 0。
     Values mountain = ordered;
     std::reverse(mountain.begin() + kSize / 2, mountain.end());
     CHECK(profile_data(mountain.data(), mountain.size()).disorder < 0.01);
@@ -430,6 +455,7 @@ void test_selector() {
     CHECK(profile_data(repeated.data(), repeated.size()).few_distinct());
     std::sort(repeated.begin(), repeated.end());
 
+    // 以人造的成本表檢查，因此每個預期結果都能手算。
     const CostModel model(make_calibration(20.0));
     const DataProfile messy{10000, 1.0, 1.0};
     // 校準點之間以對數內插：1 與 100 的中點為 10
@@ -454,6 +480,7 @@ void test_selector() {
     CHECK(hungry.choose_index(messy, 2000, Objective::Energy).structure == "BinarySearch");
     CHECK(hungry.choose_index(messy, 2500, Objective::Energy).structure == "HashTable");
 
+    // 不論選到哪一種演算法，排序與查詢的結果都必須正確。
     for (const Values& input : make_inputs()) {
         Values expected = input;
         std::sort(expected.begin(), expected.end());
@@ -487,6 +514,7 @@ void test_selector() {
 }
 
 // 隨機插入、刪除與範圍查詢，逐步與 std::multiset 比對。
+// key_limit 越小，鍵越容易重複；verify 為各結構額外的檢查，例如紅黑樹的性質。
 template <typename Index, typename Verify>
 void check_dynamic(Index& index, std::int64_t key_limit, std::uint64_t seed, Verify verify) {
     std::mt19937_64 engine(seed);
@@ -520,6 +548,7 @@ void check_dynamic(Index& index, std::int64_t key_limit, std::uint64_t seed, Ver
             all_match = all_match && verify(expected);
         }
     }
+    // 最後逐一刪到清空，確認刪除後的結構始終正確。
     while (!expected.empty()) {
         all_match = all_match && index.erase(*expected.begin());
         expected.erase(expected.begin());
@@ -530,6 +559,7 @@ void check_dynamic(Index& index, std::int64_t key_limit, std::uint64_t seed, Ver
     CHECK(index.sum_range(-key_limit, key_limit) == 0);
 }
 
+// 動態操作的正確性、工作負載的產生方式，以及動態成本模型。
 void test_dynamic() {
     const auto unique = [](const std::multiset<std::int64_t>& values) {
         return std::set<std::int64_t>(values.begin(), values.end()).size();

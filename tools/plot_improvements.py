@@ -3,6 +3,8 @@
 用法：python tools/plot_improvements.py
 讀取 dowlond/search_variants_summary.csv 與 dowlond/dynamic_workload.csv，輸出同名的 .png。
 """
+# 運作原理：一張圖比較三種二分搜尋的查詢時間，另一張比較三種結構在不同操作比例下的平均時間。
+# 兩張圖共用 draw()，因此線條與座標軸的樣式一致。
 import csv
 from collections import defaultdict
 from pathlib import Path
@@ -10,6 +12,7 @@ from pathlib import Path
 from plot_results import (GRID, INK, MARKERS, MUTED, PALETTE, SURFACE, FuncFormatter, NullLocator,
                           compact, plt, style)
 
+# 資料位置，以及 CSV 名稱對應到圖表上的文字。
 FOLDER = Path("dowlond")
 SEARCHES = {"BinarySearch": "原版", "BranchlessSearch": "無分支", "EytzingerSearch": "Eytzinger"}
 STRUCTURES = {"HashTable": "雜湊表", "RedBlackTree": "紅黑樹", "SortedArray": "排序陣列"}
@@ -18,17 +21,20 @@ WORKLOADS = {"lookup_heavy": "查詢為主\n90% 查詢、10% 更新",
              "update_range": "更新加範圍查詢\n50% 查詢、40% 更新、10% 範圍"}
 
 
+# 逐列讀取 CSV；utf-8-sig 會自動略過檔案開頭可能存在的 BOM。
 def rows(name):
     with (FOLDER / name).open(encoding="utf-8-sig", newline="") as file:
         yield from csv.DictReader(file)
 
 
+# 將奈秒換成容易閱讀的單位。
 def duration(ns, _=None):
     if ns >= 1e6:
         return f"{ns / 1e6:g} ms"
     return f"{ns / 1e3:g} µs" if ns >= 1e3 else f"{ns:g} ns"
 
 
+# 在指定的座標軸上畫出每個系列，橫軸為對數。
 def draw(axis, series, labels):
     for slot, (key, label) in enumerate(labels.items()):
         points = sorted(series[key])
@@ -43,6 +49,7 @@ def draw(axis, series, labels):
     axis.set_xlabel("資料量（對數）", fontsize=12, color=MUTED)
 
 
+# 二分搜尋改良版的折線圖。
 def plot_searches():
     series = defaultdict(list)
     for row in rows("search_variants_summary.csv"):
@@ -57,11 +64,13 @@ def plot_searches():
     save(figure, "search_variants.png")
 
 
+# 動態工作負載的折線圖。CSV 每個種子一列，因此先依組合收集再取平均。
 def plot_dynamic():
     samples = defaultdict(list)
     for row in rows("dynamic_workload.csv"):
         samples[row["workload"], row["structure"], int(row["size"])].append(
             float(row["ns_per_operation"]))
+    # 三種操作比例並排，共用縱軸才能直接比較。
     figure, axes = plt.subplots(1, 3, figsize=(11, 4.6), sharey=True, facecolor=SURFACE,
                                 layout="constrained")
     for axis, (workload, title) in zip(axes, WORKLOADS.items()):

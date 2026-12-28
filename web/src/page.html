@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
+<!-- 頁面範本。tools/build_web.py 會將樣式、量測資料與程式填入標記處，產生 web/index.html。 -->
+<!-- 文字預設為中文，英文寫在 data-en 與 data-en-label，由 app.js 切換。 -->
+<!-- 空白的元素由 app.js 填入圖表與說明；data-slide 標示簡報模式中拆成多頁的部分。 -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +10,7 @@
 <style>/*{{STYLE}}*/</style>
 </head>
 <body>
+<!-- 頂端導覽列、語言切換與簡報按鈕 -->
 <div class="bar-top">
   <div class="wrap">
     <nav aria-label="章節" data-en-label="Sections">
@@ -28,6 +32,7 @@
   </div>
 </div>
 
+<!-- 頁首：主要結果 -->
 <header id="top">
   <div class="wrap">
     <h1 data-en="Data Structure and Algorithm Benchmarks">資料結構與演算法效能評測</h1>
@@ -49,6 +54,7 @@
 </header>
 
 <main>
+<!-- 成長曲線：時間隨資料量的變化 -->
 <section id="growth">
   <div class="wrap split">
     <div class="side">
@@ -70,6 +76,7 @@
   </div>
 </section>
 
+<!-- 節點在記憶體中的位置對走訪時間的影響 -->
 <section id="layout">
   <div class="wrap split">
     <div class="side">
@@ -90,6 +97,7 @@
   </div>
 </section>
 
+<!-- 自製排序與標準函式庫，以及 pivot 的選擇 -->
 <section id="sorting">
   <div class="wrap split">
     <div class="side">
@@ -116,6 +124,7 @@
   </div>
 </section>
 
+<!-- CPU 能量與記憶體用量 -->
 <section id="resources">
   <div class="wrap split">
     <div class="side">
@@ -143,6 +152,7 @@
   </div>
 </section>
 
+<!-- 自動選擇演算法：依輸入條件估計成本 -->
 <section id="selector">
   <div class="wrap split">
     <div class="side">
@@ -164,6 +174,7 @@
   </div>
 </section>
 
+<!-- 改良二分搜尋：查詢時間、搜尋過程與管線損失 -->
 <section id="binary">
   <div class="wrap split">
     <div class="side">
@@ -202,6 +213,7 @@
   </div>
 </section>
 
+<!-- 持續更新時的平均操作時間 -->
 <section id="dynamic">
   <div class="wrap split">
     <div class="side">
@@ -222,6 +234,7 @@
   </div>
 </section>
 
+<!-- 與邊緣運算節能的關聯 -->
 <section id="edge">
   <div class="wrap split">
     <div class="side">
@@ -243,6 +256,7 @@
   </div>
 </section>
 
+<!-- 結論與選用建議 -->
 <section id="conclusion">
   <div class="wrap">
     <h2 data-en="Conclusions and recommendations">結論與選用建議</h2>
@@ -253,6 +267,7 @@
 </section>
 </main>
 
+<!-- 量測說明與製作者 -->
 <footer id="notes">
   <div class="wrap">
     <h2 data-en="About the measurements">量測說明</h2>
@@ -270,6 +285,7 @@
     </div>
   </div>
 </footer>
+<!-- 簡報模式的控制列，平時隱藏 -->
 <div class="present-bar" id="present-bar" role="group" aria-label="簡報控制" data-en-label="Presentation controls">
   <span id="present-title" aria-live="polite"></span>
   <span class="hint" id="present-table-hint" data-en="T data table">T 數據表</span>

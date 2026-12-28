@@ -1,3 +1,4 @@
+// CSV 輸出的實作。先寫一列欄位名稱，之後每筆結果一列。
 #include "csv_writer.h"
 
 #include <fstream>
@@ -7,6 +8,7 @@
 
 namespace {
 
+// 建立所需的目錄並開啟檔案，數值固定輸出到小數點後六位。
 std::ofstream open_csv(const std::filesystem::path& path) {
     if (path.has_parent_path()) {
         std::filesystem::create_directories(path.parent_path());
@@ -24,6 +26,7 @@ void write_joules(std::ofstream& file, double joules) {
     file << ',' << std::scientific << joules << std::fixed;
 }
 
+// 寫完後再檢查一次，才能發現磁碟空間不足等中途發生的錯誤。
 void finish(std::ofstream& file, const std::filesystem::path& path) {
     file.flush();
     if (!file) {
@@ -33,6 +36,7 @@ void finish(std::ofstream& file, const std::filesystem::path& path) {
 
 }  // namespace
 
+// 每個種子一列。
 void write_records_csv(const std::filesystem::path& path,
                        const std::vector<BenchmarkRecord>& records) {
     std::ofstream file = open_csv(path);
@@ -54,6 +58,7 @@ void write_records_csv(const std::filesystem::path& path,
     finish(file, path);
 }
 
+// 各種子彙整後一列，附上最小與最大值。
 void write_summary_csv(const std::filesystem::path& path,
                        const std::vector<SummaryRecord>& summaries) {
     std::ofstream file = open_csv(path);
